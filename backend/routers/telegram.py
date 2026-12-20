@@ -78,7 +78,7 @@ from telegram_inbox_service import (
 )
 
 router = APIRouter(prefix="/api/v1/telegram", tags=["telegram-inquiries"])
-logger = logging.getLogger("muslimah_cantik.telegram")
+logger = logging.getLogger("aksiku.telegram")
 REFERENCE_RE = re.compile(r"\bSC-[A-F0-9]{32}\b", re.IGNORECASE)
 PAYMENT_CALLBACK_RE = re.compile(
     r"^(?P<action>bank|back):(?P<token>[A-Za-z0-9_-]{16,24})(?::(?P<key>[a-fA-F0-9]{8}))?(?::(?P<locale>id|en|uz|ru))?$"

@@ -79,8 +79,12 @@ jobs:
       - name: Bootstrap isolated operator and content
         run: |
           docker compose exec -T -e SEED_ADMIN_EMAIL=operator@example.com -e SEED_ADMIN_PASSWORD='AdminPass123!' -e SEED_CUSTOMER_EMAIL=customer@example.com -e SEED_CUSTOMER_PASSWORD='CustomerPass123!' backend python seed_accounts.py
-          docker compose exec -T -e STORE_OWNER_EMAIL=operator@example.com backend python seed_catalog.py
-          docker compose exec -T backend python seed_cms.py
+      - name: Verify first publication on an empty storefront
+        run: docker compose exec -T -e APP_ENV=test -e SMOKE_ADMIN_EMAIL=operator@example.com -e SMOKE_ADMIN_PASSWORD='AdminPass123!' backend python scripts/smoke_empty.py
+      - name: Load fixtures for regression tests
+        run: |
+          docker compose exec -T -e APP_ENV=test -e STORE_OWNER_EMAIL=operator@example.com backend python seed_catalog.py
+          docker compose exec -T -e APP_ENV=test backend python seed_cms.py
       - name: Run API smoke test
         run: docker compose exec -T -e API_BASE=http://backend:8000 -e SMOKE_ADMIN_EMAIL=operator@example.com -e SMOKE_ADMIN_PASSWORD='AdminPass123!' backend python scripts/smoke_local.py
       - name: Device push integration tests

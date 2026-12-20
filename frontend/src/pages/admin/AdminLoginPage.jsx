@@ -50,7 +50,7 @@ export default function AdminLoginPage() {
           {t("auth.login")}
         </h1>
         <p className="mt-3 text-center text-sm text-neutral-500">
-          Sign in to manage the MUSLIMAH CANTIK store.
+          Sign in to manage the AKSIKU store.
         </p>
         <form onSubmit={submit} className="mt-8 space-y-4">
           <div>

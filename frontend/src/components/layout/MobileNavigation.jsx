@@ -16,13 +16,8 @@ import { Button } from "@/components/ui/button";
 import BrandLogo from "@/components/brand/BrandLogo";
 import { useAuth } from "@/lib/AuthContext";
 
-const QUICK_LINKS = [
-  { key: "nav.newArrivals", to: "/shop?badge=new" },
-  { key: "nav.bestSellers", to: "/shop?badge=bestseller" },
-  { key: "nav.sale", to: "/shop?badge=sale" },
-];
-
 const ACCOUNT_LINKS = [
+  { key: "page.title.shop", to: "/shop" },
   { key: "header.searchPlaceholder", to: "/search" },
   { key: "header.wishlist", to: "/wishlist" },
   { key: "header.cart", to: "/cart" },
@@ -101,25 +96,12 @@ export default function MobileNavigation() {
             </div>
           ))}
         </nav>
-        <nav className="flex flex-col px-4 py-2" aria-label="Quick links">
-          {QUICK_LINKS.map((item) => (
-            <SheetClose asChild key={item.key}>
-              <Link
-                to={item.to}
-                data-testid={`mobile-nav-${item.key.split(".")[1]}`}
-                className="border-b border-border py-3 text-sm font-medium text-muted-foreground hover:text-primary"
-              >
-                {t(item.key)}
-              </Link>
-            </SheetClose>
-          ))}
-        </nav>
         <nav className="flex flex-col px-4 py-2" aria-label="Account">
           {accountLinks.map((item) => (
             <SheetClose asChild key={item.key}>
               <Link
                 to={item.to}
-                data-testid={`mobile-nav-${item.key.split(".")[1]}`}
+                data-testid={`mobile-nav-${item.key.split(".").pop()}`}
                 className="border-b border-border py-3 text-sm font-medium text-muted-foreground hover:text-primary"
               >
                 {t(item.key)}

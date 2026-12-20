@@ -28,7 +28,9 @@ async def cleanup(*, older_than_days: int = 7, dry_run: bool = False) -> int:
     async with SessionLocal() as session:
         assets = (
             await session.execute(
-                select(CmsMediaAsset).where(CmsMediaAsset.created_at < cutoff)
+                select(CmsMediaAsset).where(
+                    CmsMediaAsset.is_archived.is_(False), CmsMediaAsset.created_at < cutoff
+                )
             )
         ).scalars().all()
         content_refs = set(

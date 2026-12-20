@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Folder, ImagePlus, Info, MoreHorizontal, Pencil, Plus, Power, Trash2 } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   createAdminCategory,
@@ -50,13 +50,29 @@ const makeEmptyForm = () => ({
 const kindLabel = (kind) => ({ department: "Department", category: "Category" }[kind] || kind);
 const nodeName = (node) => pickLocalized(node?.translations, "en", "name") || node?.slug || "Unnamed";
 const sortNodes = (nodes) => [...nodes].sort((a, b) => (a.sort_order - b.sort_order) || nodeName(a).localeCompare(nodeName(b)));
-const slugify = (value) => String(value || "")
-  .normalize("NFKD")
-  .replace(/[\u0300-\u036f]/g, "")
-  .toLowerCase()
-  .replace(/[^a-z0-9]+/g, "-")
-  .replace(/^-+|-+$/g, "")
-  .slice(0, 120);
+const suggestedSlug = (name, kind, limit, nodes) => {
+  const normalized = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const base = normalized.length >= 2 ? normalized : kind;
+  const used = new Set(nodes.map((node) => node.slug));
+  let slug = base.slice(0, limit).replace(/-$/, "");
+  for (let i = 2; used.has(slug); i += 1) {
+    const suffix = `-${i}`;
+    slug = base.slice(0, limit - suffix.length).replace(/-$/, "") + suffix;
+  }
+  return slug;
+};
+
+const categoryError = (err) => {
+  const detail = err?.response?.data?.detail;
+  const code = typeof detail === "string" ? detail : detail?.error;
+  return ({
+    slug_exists: "Slug sudah dipakai. Ubah slug di bagian Advanced.",
+    active_children_present: "Nonaktifkan kategori yang masih aktif di department ini lebih dulu.",
+    parent_inactive: "Aktifkan department lebih dulu agar kategori bisa ditampilkan.",
+    category_in_use: "Hapus atau pindahkan produk dan kategori di dalamnya lebih dulu.",
+  })[code] || "Perubahan gagal disimpan. Periksa data dan coba lagi.";
+};
 
 function MediaPicker({ onSelect, onClose }) {
   const { data, isLoading, refetch } = useQuery({
@@ -189,11 +205,13 @@ export default function AdminCategoriesPage() {
   }, [departments, requestedDepartment, setSearchParams]);
 
   const refreshCatalog = () => {
-    queryClient.invalidateQueries({ queryKey: ["admin-categories"] });
     queryClient.invalidateQueries({ queryKey: ["catalog-tree"] });
     queryClient.invalidateQueries({ queryKey: ["categories"] });
+    return queryClient.invalidateQueries({ queryKey: ["admin-categories"] });
   };
 
+  const slugLimit = form.kind === "department" ? 50 : 120;
+  const generatedSlug = form.names.en.trim() ? suggestedSlug(form.names.en, form.kind, slugLimit, items) : "";
   const departmentNode = form.department ? departments.find((d) => d.slug === form.department) : null;
   const placementLabel = form.kind === "department"
     ? "Top-level department"
@@ -247,10 +265,14 @@ export default function AdminCategoriesPage() {
   const save = async (e) => {
     e.preventDefault();
     if (saving) return;
-    const generatedSlug = slugify(form.names.en);
-    const slug = (form.slug || generatedSlug).trim();
-    if (!slug) {
-      toast.error("English name is required to create this node.");
+    const slug = form.slug.trim() || generatedSlug;
+    if (!form.names.en.trim()) {
+      toast.error("Isi nama dalam bahasa Inggris.");
+      return;
+    }
+    if (editing === "new" && !/^[a-z0-9][a-z0-9-]+$/.test(slug)) {
+      setAdvancedOpen(true);
+      toast.error("Gunakan minimal dua karakter berupa huruf kecil, angka, atau tanda hubung untuk slug.");
       return;
     }
     const translations = Object.fromEntries(
@@ -283,11 +305,14 @@ export default function AdminCategoriesPage() {
         });
         toast.success(`${kindLabel(form.kind)} saved`);
       }
-      refreshCatalog();
+      await refreshCatalog();
+      if (editing === "new" && form.kind === "department") {
+        setSearchParams({ department: slug }, { replace: true });
+      }
       closeEditor();
     } catch (err) {
-      const detail = err?.response?.data?.detail;
-      toast.error(typeof detail === "string" ? detail : detail?.error || "Save failed");
+      if (err?.response?.data?.detail?.error === "slug_exists") setAdvancedOpen(true);
+      toast.error(categoryError(err));
     } finally {
       setSaving(false);
     }
@@ -299,8 +324,7 @@ export default function AdminCategoriesPage() {
       toast.success(`${nodeName(node)} ${node.is_active ? "deactivated" : "activated"}`);
       refreshCatalog();
     } catch (err) {
-      const detail = err?.response?.data?.detail;
-      toast.error(typeof detail === "string" ? detail : detail?.error || "Status update failed");
+      toast.error(categoryError(err));
     }
   };
 
@@ -315,8 +339,7 @@ export default function AdminCategoriesPage() {
       toast.success(`${kindLabel(node.kind)} deleted`);
       refreshCatalog();
     } catch (err) {
-      const detail = err?.response?.data?.detail;
-      toast.error(typeof detail === "string" ? detail : detail?.error || "Delete failed");
+      toast.error(categoryError(err));
     }
   };
 
@@ -370,7 +393,7 @@ export default function AdminCategoriesPage() {
           <aside className="h-fit rounded-xl border border-neutral-200 bg-white shadow-sm" data-testid="catalog-departments">
             <div className="border-b border-neutral-100 px-4 py-4">
               <h2 className="text-sm font-semibold text-neutral-900">Departments</h2>
-              <p className="mt-1 text-xs text-neutral-400">Pilih satu branch untuk dikelola.</p>
+              <p className="mt-1 text-xs text-neutral-500">Pilih department untuk mengatur kategori.</p>
             </div>
             <div className="p-2">
               {departments.map((department) => {
@@ -400,6 +423,9 @@ export default function AdminCategoriesPage() {
                     <p className="mt-1 text-xs text-neutral-400">Kelola category untuk department ini.</p>
                   </div>
                   <div className="flex items-center gap-2">
+                    {activeDepartment.is_active && directCategories.some((node) => node.is_active) ? (
+                      <Link to="/products/new" className="inline-flex min-h-11 items-center px-3 text-sm font-semibold text-[#145A46] underline">Tambah produk</Link>
+                    ) : null}
                     <NodeActions node={activeDepartment} onEdit={() => openEdit(activeDepartment)} onToggle={() => toggleActive(activeDepartment)} onDelete={() => remove(activeDepartment)} />
                   </div>
                 </div>
@@ -408,7 +434,9 @@ export default function AdminCategoriesPage() {
                 </div>
               </>
             ) : (
-              <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-12 text-center text-sm text-neutral-400">No departments yet.</div>
+              <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-12 text-center text-sm text-neutral-600">
+                Katalog masih kosong. Pilih <strong>Add department</strong>, lalu tambahkan kategori sebelum membuat produk pertama.
+              </div>
             )}
           </section>
         </div>
@@ -428,7 +456,7 @@ export default function AdminCategoriesPage() {
               {LOCALES.map((locale) => (
                 <div key={locale}>
                   <label htmlFor={`category-name-${locale}`} className="mb-1 block text-xs font-medium text-neutral-500">Name ({locale}{locale === "en" ? " — required" : ""})</label>
-                  <input value={form.names[locale]} onChange={(e) => setName(locale, e.target.value)} required={locale === "en"} className={inputClass} id={`category-name-${locale}`} data-testid={`category-name-${locale}`} />
+                  <input value={form.names[locale]} onChange={(e) => setName(locale, e.target.value)} required={locale === "en"} maxLength={255} className={inputClass} id={`category-name-${locale}`} data-testid={`category-name-${locale}`} />
                 </div>
               ))}
             </div>
@@ -458,7 +486,7 @@ export default function AdminCategoriesPage() {
                 <div className="mt-3 grid gap-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="category-slug" className="mb-1 block text-xs font-medium text-neutral-500">Stable slug</label>
-                    <input value={form.slug || slugify(form.names.en)} onChange={(e) => setForm((current) => ({ ...current, slug: e.target.value }))} disabled={editing !== "new"} className={inputClass} id="category-slug" data-testid="category-slug" />
+                    <input value={form.slug} placeholder={generatedSlug} maxLength={slugLimit} onChange={(e) => setForm((current) => ({ ...current, slug: e.target.value }))} disabled={editing !== "new"} className={inputClass} id="category-slug" data-testid="category-slug" />
                   </div>
                   <div>
                     <label htmlFor="category-sort" className="mb-1 block text-xs font-medium text-neutral-500">Sort order</label>

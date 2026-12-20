@@ -10,6 +10,7 @@ No payment secrets are ever exposed; payment events are sanitized.
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 import re
 from typing import Literal, Optional
 
@@ -70,6 +71,7 @@ from routers.seller import (
     _validate_media,
     _normalize_option_values,
     _validate_price_order,
+    _validate_product_sizes,
     _validate_product_type,
     _validate_variant_prices,
     _validate_translations,
@@ -84,7 +86,7 @@ from product_sizes import (
     load_size_preset_data,
     validate_size_values,
     acquire_size_preset_lock,
-    variants_have_required_size,
+    department_requires_size_selection,
 )
 
 router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
@@ -101,11 +103,16 @@ def _now():
 
 
 async def _store_owner_id(session: AsyncSession, admin_id: str) -> str:
-    """Single-vendor: products are owned by the internal store account."""
-    owner = await session.scalar(
-        select(User).where(User.email == "official@muslimahcantik.id")
+    """Use the configured active operator, or the authenticated admin."""
+    email = os.environ.get("STORE_OWNER_EMAIL", "").strip().lower()
+    if not email:
+        return admin_id
+    owner_id = await session.scalar(
+        select(User.id).where(
+            User.email == email, User.role == "admin", User.is_active.is_(True)
+        )
     )
-    return owner.id if owner else admin_id
+    return owner_id or admin_id
 
 
 async def _resolve_media_url(session: AsyncSession, media_id: Optional[str]) -> Optional[str]:
@@ -115,7 +122,9 @@ async def _resolve_media_url(session: AsyncSession, media_id: Optional[str]) -> 
     # Product/category mutations lock the asset row so a concurrent media
     # deletion cannot pass validation and then leave a dangling reference.
     asset = await session.scalar(
-        select(CmsMediaAsset).where(CmsMediaAsset.id == media_id).with_for_update()
+        select(CmsMediaAsset).where(
+            CmsMediaAsset.id == media_id, CmsMediaAsset.is_archived.is_(False)
+        ).with_for_update()
     )
     if not asset:
         _bad_request("invalid_media")
@@ -330,11 +339,6 @@ def _size_preset_out(data: dict) -> dict:
         "applied_clothing_sizes": data["applied_clothing"],
         "applied_footwear_sizes": data["applied_footwear"],
     }
-
-
-def _validate_product_sizes(department: Optional[str], variants: list[dict]) -> None:
-    if not variants_have_required_size(department, variants):
-        _bad_request("size_required_for_department", {"department": department})
 
 
 async def _size_preset_target_rows(
@@ -801,7 +805,7 @@ async def admin_create_product(
     ]
     category = await session.get(Category, payload.category_id)
     _validate_product_sizes(
-        category.department if category else None, normalized_options
+        category.department if category else None, normalized_options, payload.product_type
     )
     for variant in payload.variants:
         _validate_variant_prices(
@@ -896,8 +900,9 @@ async def admin_update_product(
             data.get("category_id", product.category_id),
             data.get("product_type", product.product_type),
         )
-    if data.get("category_id", product.category_id) != product.category_id:
-        target_category = await session.get(Category, data["category_id"])
+    if (data.get("category_id", product.category_id) != product.category_id
+            or data.get("product_type", product.product_type) != product.product_type):
+        target_category = await session.get(Category, data.get("category_id", product.category_id))
         current_options = (
             await session.execute(
                 select(ProductVariant.option_values).where(
@@ -908,6 +913,7 @@ async def admin_update_product(
         _validate_product_sizes(
             target_category.department if target_category else None,
             [options or {} for options in current_options],
+            data.get("product_type", product.product_type),
         )
     if "media" in data:
         data["media"] = await _normalize_product_media(session, data["media"] or [])
@@ -1032,11 +1038,12 @@ async def admin_save_product_editor(
         unchanged_legacy = bool(
             existing
             and product.category_id == payload.category_id
+            and product.product_type == payload.product_type
             and option_values == (existing.option_values or {})
         )
         if not unchanged_legacy:
             _validate_product_sizes(
-                category.department if category else None, [option_values]
+                category.department if category else None, [option_values], payload.product_type
             )
     # _normalize_option_values validates shape/content; sizes themselves are
     # managed per product and are not restricted by global presets.
@@ -1233,7 +1240,7 @@ async def admin_create_variant(
     option_values = _normalize_option_values(payload.option_values)
     category = await session.get(Category, product.category_id)
     _validate_product_sizes(
-        category.department if category else None, [option_values]
+        category.department if category else None, [option_values], product.product_type
     )
     variant_image_url = await _resolve_media_url(session, payload.media_id) if payload.media_id else payload.image_url
     if not payload.media_id:
@@ -1412,6 +1419,7 @@ async def admin_update_variant(
             _validate_product_sizes(
                 category.department if category else None,
                 [data["option_values"]],
+                product.product_type,
             )
     for field in ("sku", "option_values", "price_override", "sale_price_override",
                   "media_id", "image_url", "is_active"):
@@ -1564,6 +1572,7 @@ async def _category_payload(session: AsyncSession, category: Category) -> dict:
         "product_count": int(product_count or 0),
         "child_count": int(child_count or 0),
         "is_leaf": category.kind == "category" and not child_count,
+        "legacy_size_required": department_requires_size_selection(category.department),
         "translations": {
             t.locale: {"name": t.name, "description": t.description} for t in translations
         },
@@ -1692,7 +1701,7 @@ async def admin_create_category(
     session: AsyncSession = Depends(get_session),
     _: None = Depends(csrf_protect),
 ):
-    if not re.match(r"^[a-z0-9][a-z0-9\-]{1,118}$", payload.slug):
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,119}", payload.slug):
         _bad_request("invalid_slug")
     _validate_category_translations(payload.translations, require_en=True)
     parent_id = await _category_parent(
@@ -1796,7 +1805,8 @@ async def admin_update_category(
         for locale, tr in (payload.translations or {}).items():
             if locale in existing:
                 existing[locale].name = tr.name
-                existing[locale].description = tr.description
+                if "description" in tr.model_fields_set:
+                    existing[locale].description = tr.description
             else:
                 session.add(
                     CategoryTranslation(category_id=category.id, locale=locale,
@@ -2217,8 +2227,6 @@ async def admin_settings(
     user: User = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
 ):
-    import os
-
     from shipping.mock import FREE_STANDARD_THRESHOLD, _METHODS
 
     active_payment_destinations = await session.scalar(
@@ -2227,7 +2235,7 @@ async def admin_settings(
         )
     )
     return {
-        "store": "MUSLIMAH CANTIK",
+        "store": "AKSIKU",
         "business_model": "single_vendor",
         "currency": BASE_CURRENCY,
         "checkout_enabled": CHECKOUT_ENABLED,

@@ -126,7 +126,7 @@ export default function AdminLayout() {
         </button>
         </Dialog.Trigger>
         <div className="flex min-w-0 items-center gap-2">
-          <BrandLogo size="sm" to="/" wordmarkClassName="hidden sm:inline" testId="admin-brand" priority />
+          <BrandLogo size="sm" to="/" testId="admin-brand" priority />
           <span className="hidden text-xs font-medium text-neutral-400 sm:inline">Admin</span>
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">

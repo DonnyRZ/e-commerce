@@ -66,7 +66,7 @@ export function toCardProduct(p, locale) {
 }
 
 export function toCardCategory(c, locale) {
-  const brandName = c.slug === "skinfitic" ? "SKINTIFIC" : pickLocalized(c.translations, locale);
+  const brandName = pickLocalized(c.translations, locale) || c.slug;
   return {
     id: c.id,
     slug: c.slug,

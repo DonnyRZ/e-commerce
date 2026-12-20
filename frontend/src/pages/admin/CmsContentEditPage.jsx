@@ -348,10 +348,13 @@ export default function CmsContentEditPage() {
 
   function invalidateCms() {
     queryClient.invalidateQueries({ queryKey: ["cms-content"] });
+    queryClient.invalidateQueries({ queryKey: ["cms-workspace"] });
+    queryClient.invalidateQueries({ queryKey: ["cms-homepage-workspace"] });
     queryClient.invalidateQueries({ queryKey: ["cms-content-entry", entryId] });
     queryClient.invalidateQueries({ queryKey: ["cms-revisions", entryId] });
     queryClient.invalidateQueries({ queryKey: ["cms"] });
     queryClient.invalidateQueries({ queryKey: ["cms-footer-groups"] });
+    queryClient.invalidateQueries({ queryKey: ["cms-media-summary"] });
   }
 
   function buildPayload() {
@@ -405,13 +408,15 @@ export default function CmsContentEditPage() {
     return messages[code] || (typeof detail === "string" ? detail : "Terjadi kesalahan. Periksa isian lalu coba lagi.");
   };
 
+  const publishHeroImmediately = contentType === "hero" &&
+    (status === "published" || (isNew && form.is_visible && required.length === 0));
+
   async function persistChanges() {
-    const publishHeroImmediately = !isNew && contentType === "hero" && status === "published";
     const saved = isNew
-      ? await createCmsContent({ content_type: contentType, ...buildPayload() })
+      ? await createCmsContent({ content_type: contentType, ...buildPayload() }, { publishImmediately: publishHeroImmediately })
       : await updateCmsContent(entryId, buildPayload(), { publishImmediately: publishHeroImmediately });
     if (isNew) {
-      toast.success("Draft konten berhasil dibuat");
+      toast.success(publishHeroImmediately ? "Hero berhasil ditayangkan." : "Draft konten berhasil dibuat");
       invalidateCms();
       navigate(`/cms/${saved.id}`, { replace: true });
       return saved;
@@ -534,7 +539,9 @@ export default function CmsContentEditPage() {
               {contentType === "homepage_section" ? (
                 <div><FormLabel htmlFor="cms-slug">Bagian homepage</FormLabel><select id="cms-slug" value={form.slug} onChange={(event) => setFormValue("slug", event.target.value)} className={inputClass} data-testid="cms-field-slug"><option value="">Pilih bagian</option>{CMS_SECTION_KEYS.map((key) => <option key={key} value={key}>{cmsSectionLabel(key)}</option>)}{CMS_LEGACY_SECTION_KEYS.includes(form.slug) ? <option value={form.slug}>{cmsSectionLabel(form.slug)}</option> : null}</select></div>
               ) : contentType === "department_visual" ? (
-                <div><FormLabel htmlFor="cms-slug">Departemen katalog</FormLabel><select id="cms-slug" value={form.slug} onChange={(event) => setFormValue("slug", event.target.value)} className={inputClass} data-testid="cms-field-slug"><option value="">Pilih departemen</option>{departments.map((department) => <option key={department.id} value={department.slug}>{pickCmsLocalized(department.translations, "en") || department.slug}</option>)}</select>{departmentsQuery.isLoading ? <p className="mt-1 text-[11px] text-stone-400">Memuat departemen…</p> : null}</div>
+                <div><FormLabel htmlFor="cms-slug">Departemen katalog</FormLabel><select id="cms-slug" value={form.slug} onChange={(event) => setFormValue("slug", event.target.value)} className={inputClass} data-testid="cms-field-slug"><option value="">Pilih departemen</option>{departments.map((department) => <option key={department.id} value={department.slug}>{pickCmsLocalized(department.translations, "en") || department.slug}</option>)}</select>{departmentsQuery.isSuccess && !departments.length && (
+                  <Link to="/categories" className="mt-2 block text-sm font-semibold text-[#02422C] underline">Buat dan aktifkan departemen terlebih dahulu</Link>
+                )}{departmentsQuery.isLoading ? <p className="mt-1 text-[11px] text-stone-400">Memuat departemen…</p> : null}</div>
               ) : (
                 <div><FormLabel htmlFor="cms-slug">Slug / alamat konten</FormLabel><input id="cms-slug" value={form.slug} onChange={(event) => setFormValue("slug", event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} maxLength={160} className={inputClass} placeholder="Dibuat otomatis jika dikosongkan" data-testid="cms-field-slug" /></div>
               )}
@@ -558,7 +565,7 @@ export default function CmsContentEditPage() {
             >
               <div className="flex flex-wrap items-center gap-4">
                 {imagePreview ? <ImageWithFallback src={mediaUrl(imagePreview)} alt="Pratinjau media terpilih" className="h-28 w-28 rounded-lg border border-[#E4DED2] bg-stone-100 object-cover" data-testid="cms-media-preview" /> : <div className="flex h-28 w-28 items-center justify-center rounded-lg border border-dashed border-[#D8D0C1] bg-[#FDFBF6] px-3 text-center text-[10px] font-semibold uppercase tracking-wide text-stone-400" data-testid="cms-media-empty">{contentType === "hero" ? "Mengikuti gambar produk di bawah" : "Belum ada gambar"}</div>}
-                <div className="space-y-2"><button type="button" onClick={() => setPickerOpen((open) => !open)} className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#CFC7B7] bg-white px-4 text-sm font-semibold text-[#02422C] transition hover:border-[#02422C]" data-testid="cms-media-choose"><ImagePlus className="h-4 w-4" aria-hidden="true" />{pickerOpen ? "Tutup pustaka" : "Pilih gambar"}</button>{heroHasCustomImage || (contentType !== "hero" && form.media_id) ? <button type="button" onClick={removeSelectedMedia} className="block text-left text-xs font-medium text-red-700 hover:underline" data-testid="cms-media-remove">Lepas gambar</button> : <p className="text-xs text-stone-500">{contentType === "hero" ? "Hero menggunakan gambar produk katalog." : "Belum ada gambar dipilih."}</p>}</div>
+                <div className="space-y-2"><button type="button" onClick={() => setPickerOpen((open) => !open)} className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#CFC7B7] bg-white px-4 text-sm font-semibold text-[#02422C] transition hover:border-[#02422C]" data-testid="cms-media-choose"><ImagePlus className="h-4 w-4" aria-hidden="true" />{pickerOpen ? "Tutup pustaka" : "Pilih gambar"}</button>{heroHasCustomImage || (contentType !== "hero" && form.media_id) ? <button type="button" onClick={removeSelectedMedia} className="block text-left text-xs font-medium text-red-700 hover:underline" data-testid="cms-media-remove">Lepas gambar</button> : <p className="text-xs text-stone-500">{contentType === "hero" ? "Unggah gambar hero atau pilih produk di bawah." : "Belum ada gambar dipilih."}</p>}</div>
               </div>
               {pickerOpen ? <MediaPicker onClose={() => setPickerOpen(false)} onSelect={selectMedia} /> : null}
             </FormSection>
@@ -589,9 +596,9 @@ export default function CmsContentEditPage() {
 
         <aside className="space-y-5 xl:sticky xl:top-20 xl:self-start">
           <section className="rounded-xl border border-[#E9E3D7] bg-[#FDFBF6] p-5 shadow-sm">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8A6420]">{contentType === "hero" && status === "published" ? "HERO HOMEPAGE" : "Alur publikasi"}</p>
-            <h2 className="mt-2 font-brand text-xl font-semibold text-[#17392C]">{contentType === "hero" && status === "published" ? "Simpan langsung ke toko" : status === "published" ? "Versi tayang aman" : status === "archived" ? "Konten diarsipkan" : "Siapkan untuk toko"}</h2>
-            <p className="mt-2 text-xs leading-5 text-stone-600">{contentType === "hero" && status === "published" ? "Simpan untuk langsung menayangkan perubahan hero di toko." : status === "published" ? "Simpan perubahan sebagai draft. Versi tayang tidak berubah sampai Anda memilih Terbitkan." : status === "archived" ? "Konten tidak terlihat oleh pelanggan. Anda bisa mengedit draft atau menerbitkannya kembali." : "Simpan sebagai draft kapan saja. Publish hanya aktif setelah teks English dan relasi wajib lengkap."}</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8A6420]">{publishHeroImmediately ? "HERO HOMEPAGE" : "Alur publikasi"}</p>
+            <h2 className="mt-2 font-brand text-xl font-semibold text-[#17392C]">{publishHeroImmediately ? "Simpan langsung ke toko" : status === "published" ? "Versi tayang aman" : status === "archived" ? "Konten diarsipkan" : "Siapkan untuk toko"}</h2>
+            <p className="mt-2 text-xs leading-5 text-stone-600">{publishHeroImmediately ? "Simpan untuk langsung menayangkan perubahan hero di toko." : status === "published" ? "Simpan perubahan sebagai draft. Versi tayang tidak berubah sampai Anda memilih Terbitkan." : status === "archived" ? "Konten tidak terlihat oleh pelanggan. Anda bisa mengedit draft atau menerbitkannya kembali." : "Simpan sebagai draft kapan saja. Publish hanya aktif setelah teks English dan relasi wajib lengkap."}</p>
             {entry?.published_at ? <p className="mt-4 border-t border-[#E9E3D7] pt-3 text-[11px] text-stone-500">Terakhir tayang: {new Date(entry.published_at).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</p> : null}
             <div className="mt-4 flex items-center gap-2 text-xs"><span className={`h-2 w-2 rounded-full ${dirty ? "bg-[#CD9B3A]" : "bg-emerald-600"}`} /><span className="text-stone-600">{dirty ? "Perubahan belum disimpan" : "Semua perubahan tersimpan"}</span></div>
           </section>
@@ -608,7 +615,7 @@ export default function CmsContentEditPage() {
               {!isNew ? statusActions.map((action) => (
                 <button key={action} type="button" onClick={() => changeStatus(action)} disabled={saving || !form.internal_name.trim() || (action === "publish" && required.length > 0)} className={`h-10 rounded-lg px-4 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-45 ${action === "publish" ? "bg-[#02422C] text-white hover:bg-[#063723]" : action === "archive" ? "border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100" : "border border-[#DDD6C8] bg-white text-stone-700 hover:bg-stone-100"}`} data-testid={`cms-action-${action}`}>{action === "publish" ? "Terbitkan" : action === "archive" ? "Arsipkan" : "Jadikan draft"}</button>
               )) : null}
-              <button type="submit" disabled={saving || !form.internal_name.trim()} data-testid="cms-save" className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#02422C] bg-white px-4 text-xs font-bold text-[#02422C] transition hover:bg-[#02422C]/5 disabled:opacity-50"><Save className="h-4 w-4" aria-hidden="true" />{saving ? "Menyimpan…" : isNew ? "Simpan draft" : contentType === "hero" && status === "published" ? "Simpan & tayangkan" : status === "published" ? "Simpan perubahan" : "Simpan draft"}</button>
+              <button type="submit" disabled={saving || !form.internal_name.trim()} data-testid="cms-save" className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#02422C] bg-white px-4 text-xs font-bold text-[#02422C] transition hover:bg-[#02422C]/5 disabled:opacity-50"><Save className="h-4 w-4" aria-hidden="true" />{saving ? "Menyimpan…" : publishHeroImmediately ? "Simpan & tayangkan" : status === "published" ? "Simpan perubahan" : "Simpan draft"}</button>
             </div>
           </div>
         </div>

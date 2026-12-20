@@ -1,9 +1,10 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import AdminProductEditPage from "./AdminProductEditPage";
-import { saveAdminProductEditor } from "@/lib/api";
+import { createAdminProduct, saveAdminProductEditor } from "@/lib/api";
 
 let mockProduct;
+let mockCategories;
 const mockQueryClient = {
   invalidateQueries: jest.fn(),
   setQueryData: jest.fn(),
@@ -12,22 +13,14 @@ const mockNavigate = jest.fn();
 
 jest.mock("@tanstack/react-query", () => ({
   useQuery: (options) => options.queryKey[0] === "admin-categories"
-    ? { data: [{
-        id: "category-12345678",
-        kind: "category",
-        slug: "tops",
-        department: "women-muslimah",
-        is_leaf: true,
-        is_active: true,
-        translations: { en: { name: "Tops" } },
-      }], isLoading: false }
+    ? { data: mockCategories, isLoading: false }
     : { data: mockProduct, isLoading: false },
   useQueryClient: () => mockQueryClient,
 }));
 jest.mock("react-router-dom", () => ({
   Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>,
   useNavigate: () => mockNavigate,
-  useParams: () => ({ productId: "product-12345678" }),
+  useParams: () => ({ productId: mockProduct?.id }),
 }), { virtual: true });
 jest.mock("@/lib/api", () => ({
   createAdminProduct: jest.fn(),
@@ -79,13 +72,23 @@ const change = async (selector, value) => {
   await act(async () => {
     const setter = Object.getOwnPropertyDescriptor(input.constructor.prototype, "value").set;
     setter.call(input, value);
-    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event(input.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
   });
 };
 
 beforeEach(() => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   mockProduct = product();
+  mockCategories = { items: [{
+    id: "category-12345678",
+    kind: "category",
+    slug: "tools",
+    department: "equipment",
+    is_leaf: true,
+    is_active: true,
+    translations: { en: { name: "Tools" } },
+  }] };
+  createAdminProduct.mockReset().mockResolvedValue({ id: "product-created", revision: 1 });
   mockNavigate.mockReset();
   mockQueryClient.invalidateQueries.mockReset();
   mockQueryClient.setQueryData.mockReset();
@@ -98,6 +101,48 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
+});
+
+test("new products point to category setup while the catalog is empty", async () => {
+  mockProduct = undefined;
+  mockCategories = { items: [] };
+  await act(async () => root.render(<AdminProductEditPage />));
+  expect(container.querySelector('[data-testid="editor-empty-categories"] a').getAttribute("href")).toBe("/categories");
+  expect(container.querySelector('[data-testid="editor-save"]')).toBeNull();
+});
+
+const startNewProduct = async () => {
+  mockProduct = undefined;
+  await act(async () => root.render(<AdminProductEditPage />));
+  await change("#editor-category", "category-12345678");
+  await change("#editor-name-en", "Drill");
+  await change("#editor-base-price", "100000");
+};
+
+test.each(["equipment", "shoe"])("new products in %s can be saved without a size", async (department) => {
+  mockCategories.items[0].department = department;
+  mockCategories.items[0].legacy_size_required = department === "shoe";
+  await startNewProduct();
+  await act(async () => container.querySelector('[data-testid="editor-save"]').click());
+  expect(createAdminProduct).toHaveBeenCalledWith(expect.objectContaining({
+    category_id: "category-12345678",
+    product_type: "general",
+    variants: [expect.objectContaining({ sku: expect.any(String), option_values: {} })],
+  }));
+});
+
+test("multiple active variants require distinct options before saving", async () => {
+  await startNewProduct();
+  await act(async () => container.querySelector('[data-testid="editor-add-variant"]').click());
+  const save = () => act(async () => container.querySelector('[data-testid="editor-save"]').click());
+  await save();
+  await change("#variant-size-0", "12V");
+  await change("#variant-size-1", "12V");
+  await save();
+  expect(createAdminProduct).not.toHaveBeenCalled();
+  await change("#variant-size-1", "18V");
+  await save();
+  expect(createAdminProduct.mock.calls[0][0].variants.map((v) => v.option_values)).toEqual([{ size: "12V" }, { size: "18V" }]);
 });
 
 test("a background refetch warns but never replaces unsaved editor fields", async () => {

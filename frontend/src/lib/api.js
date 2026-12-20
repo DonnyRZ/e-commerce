@@ -50,7 +50,7 @@ api.interceptors.response.use(
         if (!authExpiredNotified && typeof window !== "undefined") {
           authExpiredNotified = true;
           window.dispatchEvent(
-            new CustomEvent("shanicantik:auth-expired", { detail: { notify: true } })
+            new CustomEvent("aksiku:auth-expired", { detail: { notify: true } })
           );
         }
         throw refreshError;
@@ -355,8 +355,10 @@ export const updateAdminPaymentDestination = (id, data) =>
 // ---------------- CMS admin ----------------
 export const getCmsContent = (params) =>
   api.get("/v1/admin/cms/content", { params }).then((r) => r.data);
-export const createCmsContent = (data) =>
-  api.post("/v1/admin/cms/content", data).then((r) => r.data);
+export const createCmsContent = (data, { publishImmediately = false } = {}) =>
+  api.post("/v1/admin/cms/content", data, {
+    params: publishImmediately ? { publish_immediately: true } : {},
+  }).then((r) => r.data);
 export const getCmsContentEntry = (id) =>
   api.get(`/v1/admin/cms/content/${id}`).then((r) => r.data);
 export const getCmsCatalogProducts = (params = {}) =>

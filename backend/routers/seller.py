@@ -78,8 +78,11 @@ def _bad_request(code: str, extra: Optional[dict] = None):
     raise HTTPException(status_code=400, detail={"error": code, **(extra or {})})
 
 
-def _validate_product_sizes(department: Optional[str], variants: list[dict]) -> None:
-    if not variants_have_required_size(department, variants):
+def _validate_product_sizes(
+    department: Optional[str], variants: list[dict], product_type: Optional[str] = None
+) -> None:
+    # Generic products may reuse a department slug from a previous catalog.
+    if product_type != "general" and not variants_have_required_size(department, variants):
         _bad_request("size_required_for_department", {"department": department})
 
 
@@ -386,7 +389,9 @@ async def _resolve_media_reference(session: AsyncSession, media_id: Optional[str
     # Serialize media references with CMS deletion so a successful product
     # mutation can never commit a pointer to an asset deleted concurrently.
     asset = await session.scalar(
-        select(CmsMediaAsset).where(CmsMediaAsset.id == media_id).with_for_update()
+        select(CmsMediaAsset).where(
+            CmsMediaAsset.id == media_id, CmsMediaAsset.is_archived.is_(False)
+        ).with_for_update()
     )
     if not asset:
         _bad_request("invalid_media")
@@ -428,7 +433,7 @@ async def _validate_category(
     )
     if child_count:
         _bad_request("category_not_leaf")
-    if product_type in {"batik", "parfum"} or category.department in {"batik", "parfum"}:
+    if product_type in {"batik", "parfum"}:
         root = await get_root_category(session, category, lock=True)
         if not root or root.slug != product_type:
             _bad_request(
@@ -753,7 +758,7 @@ async def create_product(
     ]
     category = await session.get(Category, payload.category_id)
     _validate_product_sizes(
-        category.department if category else None, normalized_options
+        category.department if category else None, normalized_options, payload.product_type
     )
     for variant in payload.variants:
         _validate_variant_prices(
@@ -855,8 +860,9 @@ async def update_product(
             data.get("category_id", product.category_id),
             data.get("product_type", product.product_type),
         )
-    if data.get("category_id", product.category_id) != product.category_id:
-        target_category = await session.get(Category, data["category_id"])
+    if (data.get("category_id", product.category_id) != product.category_id
+            or data.get("product_type", product.product_type) != product.product_type):
+        target_category = await session.get(Category, data.get("category_id", product.category_id))
         current_options = (
             await session.execute(
                 select(ProductVariant.option_values).where(
@@ -867,6 +873,7 @@ async def update_product(
         _validate_product_sizes(
             target_category.department if target_category else None,
             [options or {} for options in current_options],
+            data.get("product_type", product.product_type),
         )
     if "media" in data:
         data["media"] = await _normalize_media(session, data["media"] or [])
@@ -945,7 +952,7 @@ async def create_variant(
     option_values = _normalize_option_values(payload.option_values)
     category = await session.get(Category, product.category_id)
     _validate_product_sizes(
-        category.department if category else None, [option_values]
+        category.department if category else None, [option_values], product.product_type
     )
     await _check_skus(session, [sku])
     variant_image_url = (
@@ -1029,6 +1036,7 @@ async def update_variant(
             _validate_product_sizes(
                 category.department if category else None,
                 [data["option_values"]],
+                product.product_type,
             )
     for field in ("sku", "option_values", "price_override", "sale_price_override", "media_id", "image_url", "is_active"):
         if field in data:

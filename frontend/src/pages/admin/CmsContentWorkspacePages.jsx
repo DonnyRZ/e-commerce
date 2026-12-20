@@ -23,10 +23,21 @@ import {
   cmsTypeLabel,
 } from "./cmsContentSchema";
 
+async function loadContent(type) {
+  const pageSize = 100;
+  const first = await getCmsContent({ type, page: 1, page_size: pageSize });
+  const items = [...first.items];
+  for (let page = 2; page <= Math.ceil(first.total / pageSize); page += 1) {
+    const next = await getCmsContent({ type, page, page_size: pageSize });
+    items.push(...next.items);
+  }
+  return { ...first, items };
+}
+
 function useContent(type) {
   return useQuery({
     queryKey: ["cms-workspace", type],
-    queryFn: () => getCmsContent({ type, page: 1, page_size: 100 }),
+    queryFn: () => loadContent(type),
   });
 }
 
@@ -162,10 +173,14 @@ function DepartmentVisualManager({ entries }) {
 export function CmsHomepageWorkspace() {
   const query = useQuery({
     queryKey: ["cms-homepage-workspace"],
-    queryFn: () => getCmsContent({ page: 1, page_size: 100 }),
+    queryFn: async () => {
+      const groups = await Promise.all(["hero", "department_visual", "homepage_section"].map(loadContent));
+      return { items: groups.flatMap((group) => group.items) };
+    },
   });
   const entries = useMemo(() => query.data?.items || [], [query.data?.items]);
-  const hero = entries.find((entry) => entry.content_type === "hero");
+  const heroes = entries.filter((entry) => entry.content_type === "hero");
+  const hero = heroes.find((entry) => entry.status === "published" && entry.is_visible) || heroes[0];
   const departmentVisuals = useMemo(
     () => entries
       .filter((entry) => entry.content_type === "department_visual")
@@ -252,7 +267,7 @@ export function CmsHomepageWorkspace() {
           </div>
 
           <div className="mt-5 rounded-xl border border-dashed border-[#D9D0C0] bg-[#FDFBF6] p-5 text-center text-sm text-stone-500">
-            Hero dan Department berada di bagian atas, lalu empat section produk tampil sesuai urutan merchandising.
+            Untuk mengisi toko dari awal, <Link to="/categories" className="font-semibold underline">buat departemen dan kategori</Link>, lalu <Link to="/products/new" className="font-semibold underline">tambahkan produk</Link>.
           </div>
         </section>
 
@@ -289,7 +304,7 @@ export function CmsHomepageWorkspace() {
             </div>
           </section>
           <section className="rounded-2xl border border-[#E9E3D7] bg-[#FDFBF6] p-5">
-            <p className="text-sm leading-6 text-stone-600">Perubahan disimpan sebagai draft dan baru tampil di toko setelah dipublikasikan dari editor.</p>
+            <p className="text-sm leading-6 text-stone-600">Pilih Simpan &amp; tayangkan untuk langsung menampilkan hero. Untuk konten lain, simpan draft lalu pilih Terbitkan.</p>
           </section>
         </aside>
       </div>

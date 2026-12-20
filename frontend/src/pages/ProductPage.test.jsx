@@ -99,6 +99,7 @@ test("custom sizes entered on the product appear in the store", async () => {
   await act(async () => root.render(<ProductPage />));
   const addButton = container.querySelector('[data-testid="pdp-add-to-cart"]');
   expect(container.querySelector('[data-testid="pdp-option-size-s"]')?.textContent).toBe("S");
+  expect(container.querySelector('[data-testid="pdp-size-availability"]')).not.toBeNull();
   expect(container.querySelector('[data-testid="pdp-option-size-xxxl"]')?.textContent).toBe("XXXL");
   expect(addButton.disabled).toBe(true);
 
@@ -145,6 +146,7 @@ test("products outside apparel and footwear keep automatic variant selection", a
   await act(async () => root.render(<ProductPage />));
   const addButton = container.querySelector('[data-testid="pdp-add-to-cart"]');
   expect(addButton.disabled).toBe(false);
+  expect(container.querySelector('[data-testid="pdp-size-availability"]')).toBeNull();
   await act(async () => addButton.click());
   expect(mockAddToCart).toHaveBeenCalledWith({
     product_id: "product123456",

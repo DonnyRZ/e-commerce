@@ -26,7 +26,7 @@ function BannerCard({ banner, locale }) {
         {eyebrow ? <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-gold">{eyebrow}</p> : null}
         <h2 className="mt-2 font-serif text-2xl font-semibold leading-tight sm:text-3xl">{title}</h2>
         {description ? <p className="mt-2 max-w-md text-sm leading-6 text-white/85">{description}</p> : null}
-        {ctaLabel ? (
+        {ctaLabel && href ? (
           <span className="mt-4 inline-flex items-center gap-2 border-b border-brand-gold pb-1 text-xs font-semibold uppercase tracking-[0.12em]">
             {ctaLabel}<ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
@@ -42,12 +42,11 @@ function BannerCard({ banner, locale }) {
 
 export default function CmsBannerStrip({ banners = [] }) {
   const { locale } = useI18n();
-  const visible = banners.filter((banner) => pickCmsLocalized(banner.translations, locale));
-  if (!visible.length) return null;
+  if (!banners.length) return null;
   return (
     <section data-testid="home-cms-banners" className="py-8 lg:py-10">
-      <div className={`grid gap-4 ${visible.length > 1 ? "md:grid-cols-2" : "grid-cols-1"}`}>
-        {visible.map((banner) => <BannerCard key={banner.id} banner={banner} locale={locale} />)}
+      <div className={`grid gap-4 ${banners.length > 1 ? "md:grid-cols-2" : "grid-cols-1"}`}>
+        {banners.map((banner) => <BannerCard key={banner.id} banner={banner} locale={locale} />)}
       </div>
     </section>
   );

@@ -91,18 +91,19 @@ export default function Header() {
               aria-label="Primary"
               data-testid="desktop-nav"
             >
-              {catalogTree.map((dept) => (
+              <Link to="/shop" className="whitespace-nowrap text-sm font-semibold hover:text-primary">{t("page.title.shop")}</Link>
+              {catalogTree.slice(0, 4).map((dept) => (
                 <div key={dept.id} className="group relative">
                   <Link
                     to={`/shop?department=${dept.slug}`}
                     data-testid={`nav-${dept.slug}`}
-                    className="inline-flex items-center py-5 text-sm font-semibold tracking-wide text-foreground transition-colors hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="block max-w-[6rem] truncate py-5 text-sm xl:max-w-[9rem] font-semibold tracking-wide text-foreground transition-colors hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     {taxonomyLabel(dept, locale, pickLocalized)}
                   </Link>
                   {(dept.children || []).length ? (
                     <div
-                      className="invisible absolute left-1/2 top-full z-50 w-[min(560px,calc(100vw-2rem))] -translate-x-1/2 border border-border bg-background p-5 opacity-0 shadow-xl transition-[opacity,visibility] duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+                      className="invisible absolute left-1/2 top-full z-50 max-h-[70vh] w-[min(460px,calc(100vw-2rem))] overflow-y-auto -translate-x-1/2 border border-border bg-background p-5 opacity-0 shadow-xl transition-[opacity,visibility] duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
                       data-testid={`nav-menu-${dept.slug}`}
                     >
                       <div className="grid gap-5 sm:grid-cols-2">

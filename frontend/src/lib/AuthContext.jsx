@@ -6,7 +6,7 @@ import { translations } from "@/i18n/translations";
 import { toast } from "sonner";
 
 const AuthContext = createContext(null);
-const AUTH_EXPIRED_EVENT = "shanicantik:auth-expired";
+const AUTH_EXPIRED_EVENT = "aksiku:auth-expired";
 const PRIVATE_QUERY_ROOTS = new Set([
   "addresses",
   "cart",

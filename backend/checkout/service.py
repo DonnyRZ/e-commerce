@@ -267,7 +267,7 @@ async def create_order(
     totals = await compute_cart_totals(session, cart, shipping_method, lock=True)
     now = _now()
     order = Order(
-        order_number=f"MC-{uuid.uuid4().hex[:10].upper()}",
+        order_number=f"AK-{uuid.uuid4().hex[:10].upper()}",
         user_id=user.id if user else None,
         guest_email=contact_email,  # customer email snapshot (guest or auth)
         guest_access_token=None if user else secrets.token_urlsafe(24),

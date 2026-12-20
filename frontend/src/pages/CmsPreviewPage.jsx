@@ -76,7 +76,7 @@ export default function CmsPreviewPage() {
 
   useEffect(() => {
     const prior = document.title;
-    document.title = query.data ? `Pratinjau: ${query.data.internal_name || "Konten"} · ShaniCantik` : "Pratinjau CMS · ShaniCantik";
+    document.title = query.data ? `Pratinjau: ${query.data.internal_name || "Konten"} · AKSIKU` : "Pratinjau CMS · AKSIKU";
     return () => { document.title = prior; };
   }, [query.data]);
 

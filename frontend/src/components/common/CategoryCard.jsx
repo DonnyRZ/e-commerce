@@ -20,7 +20,7 @@ export default function CategoryCard({ category, name, onNavigate, href, testIdP
           alt={name}
           loading="lazy"
           className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
-        /> : <div aria-hidden="true" className="h-full w-full bg-neutral-50" />}
+        /> : <span aria-hidden="true" className="grid h-full w-full place-items-center bg-brand-ivory text-3xl font-bold text-brand-forest/65">{name?.slice(0, 1).toUpperCase()}</span>}
       </div>
       <p className="mt-2 text-sm font-medium leading-snug group-hover:underline">
         {name}

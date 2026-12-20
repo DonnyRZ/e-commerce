@@ -19,7 +19,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { adminDeleteError, inputClass } from "./adminUtils";
 
 const LOCALES = ["en", "id", "uz", "ru"];
-const SIZE_REQUIRED_DEPARTMENTS = new Set(["women-muslimah", "uniqlo-products", "batik", "shoe"]);
 const EMPTY_VARIANT = { sku: "", size: "", preservedOptions: {}, stock: 0, price_override: "", sale_price_override: "", media_id: null, image_url: "", is_active: true };
 
 const sizeFromOptions = (obj) =>
@@ -57,20 +56,6 @@ const ATTRIBUTE_FIELDS = {
     ["usage", "How to wear"],
   ],
 };
-
-// Product family is an internal compatibility field. The operator chooses a
-// leaf category; the editor derives the family from that category instead of
-// exposing a second, confusing taxonomy selector.
-const PRODUCT_TYPE_BY_DEPARTMENT = {
-  batik: "batik",
-  parfum: "parfum",
-  skincare: "skincare",
-  "tropical-halal-skincare": "skincare",
-  hijab: "hijab",
-};
-
-const productTypeForCategory = (category, fallback = "apparel") =>
-  PRODUCT_TYPE_BY_DEPARTMENT[category?.department] || fallback;
 
 const normalizeMedia = (items) =>
   (Array.isArray(items) ? items : [])
@@ -239,7 +224,7 @@ const productSaveErrorMessage = (err) => {
     return `Stock cannot go below ${detail.active_reservations} active reservations.`;
   }
   if (code === "product_type_category_mismatch") {
-    return "Batik and Parfum products must use a matching active category.";
+    return "Select an active category that matches this product type.";
   }
   if (code && messages[code]) return messages[code];
   if (code) return `Save failed (${code}). Please review the product fields.`;
@@ -430,6 +415,8 @@ export default function AdminProductEditPage() {
     setDeletingProduct(true);
     try {
       await deleteAdminProduct(productId, baselineRevision.current);
+      queryClient.invalidateQueries({ queryKey: ["admin-categories"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       queryClient.invalidateQueries({ queryKey: ["products"] });
       toast.success("Product deleted");
@@ -467,7 +454,7 @@ export default function AdminProductEditPage() {
   );
   const categoryById = new Map(categoryNodes.map((node) => [node.id, node]));
   const selectedCategory = categoryById.get(form.category_id);
-  const sizeRequired = SIZE_REQUIRED_DEPARTMENTS.has(selectedCategory?.department);
+  const sizeRequired = form.product_type !== "general" && selectedCategory?.legacy_size_required;
   const categoryBreadcrumb = (category) => {
     const chain = [];
     const seen = new Set();
@@ -484,11 +471,13 @@ export default function AdminProductEditPage() {
 
   const setCategory = (e) => {
     const categoryId = e.target.value;
-    const category = categoryById.get(categoryId);
+    const originalProduct = productQuery.data;
+    const sameDepartment = !isNew && originalProduct &&
+      categoryById.get(originalProduct.category_id)?.department === categoryById.get(categoryId)?.department;
     setForm((current) => ({
       ...current,
       category_id: categoryId,
-      product_type: productTypeForCategory(category, isNew ? "apparel" : current.product_type),
+      product_type: sameDepartment ? originalProduct.product_type : "general",
     }));
   };
 
@@ -499,11 +488,6 @@ export default function AdminProductEditPage() {
       toast.warning("Wait for product image uploads to finish before saving.");
       return;
     }
-    if (sizeRequired && variants.some((variant) => !String(variant.size || "").trim())) {
-      toast.error("Enter a size for every clothing or footwear variant. Any size value is allowed.");
-      return;
-    }
-
     const englishName = tr.en?.name?.trim() || "";
     if (!englishName) {
       setActiveLocale("en");
@@ -520,17 +504,26 @@ export default function AdminProductEditPage() {
       toast.error("Enter a valid compare-at price.");
       return;
     }
-    // SKUs are generated per size when left blank so preset-created rows can
-    // be saved together without collisions.
-    const enteredVariants = variants.filter(
-      (v) => v.id || v.sku.trim() || v.size.trim() || Number(v.stock || 0) > 0
-    );
-    const candidateVariants = enteredVariants.length
-      ? enteredVariants
-      : [variants[0] || { ...EMPTY_VARIANT }];
-    const preparedVariants = candidateVariants.map((variant, index) => ({
+    // Every active row needs a distinct option when the shopper has a choice.
+    const activeOptions = new Set();
+    const activeCount = variants.filter((variant) => variant.is_active).length;
+    for (const variant of variants) {
+      const options = optionsFromSize(variant.size, variant.preservedOptions);
+      if (sizeRequired && !options.size) {
+        toast.error("Enter a size for every variant.");
+        return;
+      }
+      if (!variant.is_active || activeCount < 2) continue;
+      const key = JSON.stringify(Object.entries(options).sort(([a], [b]) => a.localeCompare(b)));
+      if (!Object.keys(options).length || activeOptions.has(key)) {
+        toast.error("Enter a different size or option for each active variant.");
+        return;
+      }
+      activeOptions.add(key);
+    }
+    const preparedVariants = variants.map((variant, index) => ({
       ...variant,
-      sku: variant.sku.trim() || generatedSku(englishName, `${variant.size || "variant"}-${index + 1}`),
+      sku: variant.sku.trim() || generatedSku(englishName, `${index + 1}-${variant.size || "variant"}`),
     })).filter((variant) => variant.id || variant.sku);
     if (!preparedVariants.length) {
       toast.error("Add at least one variant with a SKU.");
@@ -574,6 +567,7 @@ export default function AdminProductEditPage() {
         compare_at_price: compareAtPrice,
         status: form.status,
         attributes,
+        tags: productQuery.data?.tags || [],
         media,
         translations,
       };
@@ -604,6 +598,8 @@ export default function AdminProductEditPage() {
           variants: editorVariants,
         });
         toast.success("Product created");
+        queryClient.invalidateQueries({ queryKey: ["admin-categories"] });
+        queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
         announceProductUpdate(created.id, created.revision);
         queryClient.invalidateQueries({ queryKey: ["admin-products"] });
         queryClient.invalidateQueries({ queryKey: ["products"] });
@@ -639,6 +635,8 @@ export default function AdminProductEditPage() {
         throw err;
       }
       toast.success("Product saved");
+      queryClient.invalidateQueries({ queryKey: ["admin-categories"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       hydrateEditor(saved);
       queryClient.setQueryData(["admin-product", productId], saved);
       announceProductUpdate(productId, saved.revision);
@@ -675,6 +673,8 @@ export default function AdminProductEditPage() {
         overwrote_revision: overwrittenRevision,
       });
       toast.success("Your draft replaced the latest product version");
+      queryClient.invalidateQueries({ queryKey: ["admin-categories"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       hydrateEditor(saved);
       queryClient.setQueryData(["admin-product", productId], saved);
       announceProductUpdate(productId, saved.revision);
@@ -698,8 +698,31 @@ export default function AdminProductEditPage() {
     }
   };
 
-  if (!isNew && productQuery.isLoading) {
+  if ((!isNew && productQuery.isLoading) || categoriesQuery.isLoading) {
     return <div data-testid="admin-editor-loading"><Skeleton className="h-8 w-64" /><Skeleton className="mt-6 h-96 w-full" /></div>;
+  }
+
+  if (categoriesQuery.isError && !categoriesQuery.data) {
+    return (
+      <div role="alert" className="rounded-lg border bg-white p-6 text-sm">
+        Kategori gagal dimuat.
+        <button type="button" onClick={() => categoriesQuery.refetch()} className="ml-3 font-semibold underline">Coba lagi</button>
+      </div>
+    );
+  }
+
+  if (isNew && !catItems.length) {
+    return (
+      <section className="rounded-lg border bg-white p-6" data-testid="editor-empty-categories">
+        <h1 className="text-xl font-semibold">Siapkan kategori produk</h1>
+        <p className="mt-2 text-sm text-neutral-600">
+          {categoryNodes.length
+            ? "Tambahkan atau aktifkan satu kategori di department yang aktif untuk mulai mengisi produk."
+            : "Buat department pertama, lalu tambahkan kategori di dalamnya untuk mulai mengisi produk."}
+        </p>
+        <Link to="/categories" className="mt-5 inline-flex min-h-11 items-center rounded-md bg-[#145A46] px-4 text-sm font-semibold text-white">Kelola kategori</Link>
+      </section>
+    );
   }
 
   const tab = tr[activeLocale] || {};
@@ -757,7 +780,6 @@ export default function AdminProductEditPage() {
                   </option>
                 ))}
               </select>
-              <p className="mt-1 text-[11px] text-neutral-400">Product details follow the selected category automatically.</p>
             </div>
             <div>
               <label htmlFor="editor-brand" className="mb-1 block text-xs font-medium text-neutral-500">Brand</label>
@@ -972,7 +994,7 @@ export default function AdminProductEditPage() {
           <p className="mt-1 text-[11px] text-neutral-400">
             {sizeRequired
               ? "Enter a size for every variant. Any size is allowed; active variant sizes appear in the store."
-              : "Enter an optional size or product option for this variant. Active variant options appear in the store."}
+              : "For a single variant, leave the option blank if unnecessary. For multiple variants, give each one a different option."}
           </p>
           <div className="mt-3 space-y-3">
             {variants.map((v, idx) => (
@@ -982,8 +1004,8 @@ export default function AdminProductEditPage() {
                   <input value={v.sku} onChange={(e) => setV(idx, "sku", e.target.value)} className={inputClass} id={`variant-sku-${idx}`} aria-label={`SKU · variant ${idx + 1}`} data-testid={`variant-sku-${idx}`} maxLength={80} placeholder="Generated if blank" />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-neutral-500">Size</label>
-                  <input value={v.size} onChange={(e) => setV(idx, "size", e.target.value)} className={inputClass} id={`variant-size-${idx}`} aria-label={`Size / options · variant ${idx + 1}`} data-testid={`variant-size-${idx}`} placeholder="e.g. S, M, XL, 50ml" />
+                  <label className="mb-1 block text-[11px] font-medium text-neutral-500">Size / option</label>
+                  <input value={v.size} onChange={(e) => setV(idx, "size", e.target.value)} className={inputClass} id={`variant-size-${idx}`} maxLength={120} aria-label={`Size / options · variant ${idx + 1}`} data-testid={`variant-size-${idx}`} placeholder="e.g. M, 50ml, 1 kg" />
                   {Object.keys(v.preservedOptions || {}).length ? (
                     <p className="mt-1 truncate text-[10px] text-neutral-500" data-testid={`variant-preserved-options-${idx}`}>
                       {Object.entries(v.preservedOptions).map(([key, value]) => `${key}: ${value}`).join(" · ")}

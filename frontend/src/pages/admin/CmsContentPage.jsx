@@ -13,7 +13,7 @@ const PAGE_SIZE = 20;
 const LOCALES = ["id", "en", "uz", "ru"];
 
 const HUB_GROUPS = [
-  { key: "homepage", title: "Homepage", description: "Atur tampilan halaman utama toko", icon: LayoutDashboard, tone: "bg-emerald-50 text-[#02422C]", hints: ["Hero utama", "Department", "Terlaris", "Koleksi Terbaru", "Rawat Kulitmu", "Gaya Sehari-hari"], action: "Kelola homepage" },
+  { key: "homepage", title: "Homepage", description: "Atur tampilan halaman utama toko", icon: LayoutDashboard, tone: "bg-emerald-50 text-[#02422C]", hints: ["Hero utama", "Department", "Terlaris", "Koleksi Terbaru", "Koleksi Pilihan", "Rekomendasi"], action: "Kelola homepage" },
   { key: "store", title: "Toko", description: "Informasi yang membantu pelanggan", icon: Store, tone: "bg-[#F8F1DE] text-[#8A6420]", hints: ["Pengumuman", "FAQ", "Halaman informasi"], action: "Kelola" },
   { key: "stories", title: "Stories & Editorial", description: "Inspirasi, artikel, dan panduan untuk pelanggan", icon: BookOpen, tone: "bg-violet-50 text-violet-800", hints: ["Inspirasi", "Panduan", "Cerita"], action: "Kelola" },
   { key: "navigation", title: "Navigasi & Footer", description: "Atur menu, tautan, dan informasi footer", icon: Menu, tone: "bg-sky-50 text-sky-800", hints: ["Menu utama", "Grup footer", "Tautan bantuan"], action: "Kelola" },

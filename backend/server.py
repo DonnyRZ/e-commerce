@@ -72,7 +72,7 @@ logging.basicConfig(
     handlers=[handler],
     force=True,
 )
-logger = logging.getLogger("muslimah_cantik.api")
+logger = logging.getLogger("aksiku.api")
 
 
 @asynccontextmanager
@@ -105,13 +105,13 @@ async def lifespan(_app: FastAPI):
         await engine.dispose()
 
 
-app = FastAPI(title="MUSLIMAH CANTIK API", lifespan=lifespan)
+app = FastAPI(title="AKSIKU API", lifespan=lifespan)
 api_router = APIRouter(prefix="/api")
 
 
 @api_router.get("/health")
 async def liveness_check():
-    return {"status": "ok", "app": "muslimah-cantik", "version": "v1"}
+    return {"status": "ok", "app": "aksiku", "version": "v1"}
 
 
 @api_router.get("/v1/health")
@@ -125,7 +125,7 @@ async def health_check():
         db_status = "down"
     return {
         "status": "ok" if db_status == "up" else "degraded",
-        "app": "muslimah-cantik",
+        "app": "aksiku",
         "version": "v1",
         "db": db_status,
     }
@@ -178,7 +178,7 @@ async def _readiness_payload() -> tuple[dict, bool]:
     )
     return {
         "status": "ready" if ready else "not_ready",
-        "app": "muslimah-cantik",
+        "app": "aksiku",
         "version": "v1",
         "checks": checks,
         "checkout_enabled": CHECKOUT_ENABLED,

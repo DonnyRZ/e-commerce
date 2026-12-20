@@ -10,7 +10,6 @@ jest.mock("@/lib/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
 jest.mock("@/components/layout/LanguageSelector", () => () => null);
 jest.mock("@/components/layout/MobileNavigation", () => () => null);
 jest.mock("@/components/layout/SearchOverlay", () => () => null);
-jest.mock("@/components/brand/BrandLogo", () => ({ testId }) => <span data-testid={testId}>Brand</span>);
 jest.mock("react-router-dom", () => ({
   Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>,
 }), { virtual: true });
@@ -29,6 +28,14 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
+});
+
+test("empty catalog keeps AKSIKU branding and the shop link without demo departments", async () => {
+  await act(async () => root.render(<Header />));
+  expect(container.querySelector('[data-testid="brand-logo"]').textContent).toBe("AKSIKU");
+  const links = container.querySelectorAll('[data-testid="desktop-nav"] a');
+  expect(links).toHaveLength(1);
+  expect(links[0].getAttribute("href")).toBe("/shop");
 });
 
 test("hides while scrolling down and returns when the customer scrolls up", async () => {

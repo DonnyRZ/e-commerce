@@ -120,7 +120,8 @@ def _validate_content(content_type: str, slug: str, translations: dict,
                       media_id: Optional[str], payload: Optional[dict] = None) -> None:
     if content_type not in cms.CONTENT_TYPES:
         raise HTTPException(status_code=400, detail={"error": "invalid_content_type"})
-    if slug and not _SLUG.match(slug):
+    is_section_key = content_type == "homepage_section" and slug in cms.HOMEPAGE_SECTION_KEYS
+    if slug and not is_section_key and not _SLUG.match(slug):
         raise HTTPException(status_code=400, detail={"error": "invalid_slug"})
     unknown = set(translations) - set(cms.LOCALES)
     if unknown:
@@ -173,7 +174,7 @@ async def _validate_references(session: AsyncSession, content_type: str, slug: s
     if media_id:
         asset = await session.scalar(
             select(CmsMediaAsset)
-            .where(CmsMediaAsset.id == media_id)
+            .where(CmsMediaAsset.id == media_id, CmsMediaAsset.is_archived.is_(False))
             .with_for_update()
         )
         if not asset:
@@ -474,6 +475,7 @@ async def list_cms_catalog_products(
 @router.post("/content", status_code=201)
 async def create_content(
     payload: CmsContentIn,
+    publish_immediately: bool = Query(default=False),
     user: User = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
     _: None = Depends(csrf_protect),
@@ -505,6 +507,15 @@ async def create_content(
     await session.flush()
     await _upsert_translations(session, entry.id, payload.translations)
     await cms.add_revision(session, entry, "created", user.id)
+    if publish_immediately:
+        if entry.content_type != "hero":
+            raise HTTPException(status_code=400, detail={"error": "immediate_publish_only_for_hero"})
+        await _validate_publish(session, entry.content_type, await cms.snapshot_entry(session, entry), entry.id)
+        from datetime import datetime, timezone
+        entry.status = "published"
+        entry.published_at = datetime.now(timezone.utc)
+        await cms.add_revision(session, entry, "published", user.id)
+        await cms.audit(session, user.id, "cms.content.publish", entry.content_type, entry.id, None)
     await cms.audit(session, user.id, "cms.content.create", entry.content_type, entry.id,
                     {"name": entry.internal_name})
     await session.commit()
@@ -850,7 +861,7 @@ async def upload_media(
         select(func.pg_advisory_xact_lock(func.hashtext(checksum)))
     )
     existing = await session.scalar(
-        select(CmsMediaAsset).where(CmsMediaAsset.checksum == checksum)
+        select(CmsMediaAsset).where(CmsMediaAsset.checksum == checksum, CmsMediaAsset.is_archived.is_(False))
     )
     if existing:
         # Checksum makes retries/resumable imports idempotent and avoids
@@ -1013,8 +1024,9 @@ async def list_media(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=48, ge=1, le=100),
 ):
-    query = select(CmsMediaAsset)
-    count_q = select(func.count(CmsMediaAsset.id))
+    active = CmsMediaAsset.is_archived.is_(False)
+    query = select(CmsMediaAsset).where(active)
+    count_q = select(func.count(CmsMediaAsset.id)).where(active)
     if q:
         query = query.where(CmsMediaAsset.original_filename.ilike(f"%{q}%"))
         count_q = count_q.where(CmsMediaAsset.original_filename.ilike(f"%{q}%"))
@@ -1043,7 +1055,7 @@ async def update_media(
     _: None = Depends(csrf_protect),
 ):
     asset = await session.scalar(
-        select(CmsMediaAsset).where(CmsMediaAsset.id == media_id).with_for_update()
+        select(CmsMediaAsset).where(CmsMediaAsset.id == media_id, CmsMediaAsset.is_archived.is_(False)).with_for_update()
     )
     if not asset:
         raise HTTPException(status_code=404, detail="media_not_found")
@@ -1086,7 +1098,7 @@ async def delete_media(
     _: None = Depends(csrf_protect),
 ):
     asset = await session.scalar(
-        select(CmsMediaAsset).where(CmsMediaAsset.id == media_id).with_for_update()
+        select(CmsMediaAsset).where(CmsMediaAsset.id == media_id, CmsMediaAsset.is_archived.is_(False)).with_for_update()
     )
     if not asset:
         raise HTTPException(status_code=404, detail="media_not_found")

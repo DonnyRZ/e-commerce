@@ -1,6 +1,15 @@
-# MUSLIMAH CANTIK
+# AKSIKU
 
-Single-owner commerce application for modest fashion and halal skincare.
+Single-owner commerce application with a CMS-managed storefront.
+
+A fresh database starts with an empty catalog and homepage. In the Admin Console,
+create an active department and a category in Categories, then add the first
+product in Products. Use Content > Homepage to publish the hero, department
+images and product selections. New products support a single SKU without size.
+
+The catalog and CMS seed scripts are demo fixtures for isolated tests only.
+Deployments do not seed or clear store data. Archived media stays available at
+its original URL for historical orders and is excluded from library cleanup.
 
 The operating model is intentionally simple:
 

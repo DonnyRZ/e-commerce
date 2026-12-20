@@ -1,5 +1,5 @@
-const CHANNEL_NAME = "muslimah-cantik:product-updates";
-const STORAGE_KEY = "muslimah-cantik:product-update";
+const CHANNEL_NAME = "aksiku:product-updates";
+const STORAGE_KEY = "aksiku:product-update";
 
 let channel;
 const listeners = new Set();

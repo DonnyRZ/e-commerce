@@ -22,7 +22,7 @@ export default function AdminProductsPage() {
   const status = params.get("status") || "";
   const inventory = params.get("inventory") || "";
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin-products", { q: params.get("q") || "", status, inventory, page }],
     queryFn: () =>
       getAdminProducts({ q: params.get("q") || undefined, status: status || undefined, inventory: inventory || undefined, page }),
@@ -47,6 +47,8 @@ export default function AdminProductsPage() {
       await deleteAdminProduct(product.id, product.revision);
       toast.success("Product deleted");
       announceProductUpdate(product.id, product.revision);
+      queryClient.invalidateQueries({ queryKey: ["admin-categories"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       queryClient.invalidateQueries({ queryKey: ["products"] });
     } catch (err) {
@@ -76,6 +78,7 @@ export default function AdminProductsPage() {
       });
       toast.success(nextStatus === "inactive" ? "Product deactivated" : "Product activated");
       announceProductUpdate(product.id, updated.revision);
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       queryClient.invalidateQueries({ queryKey: ["products"] });
     } catch (err) {
@@ -97,6 +100,12 @@ export default function AdminProductsPage() {
       setUpdatingStatusId(null);
     }
   };
+
+  const emptyMessage = isError ? (
+    <span role="alert">Produk gagal dimuat. <button type="button" onClick={() => refetch()} className="font-semibold underline">Coba lagi</button></span>
+  ) : params.get("q") || status || inventory || page > 1 ? "No products found." : (
+    <span>Belum ada produk. Siapkan <Link className="font-semibold underline" to="/categories">kategori</Link>, lalu pilih New Product.</span>
+  );
 
   return (
     <div data-testid="admin-products-page">
@@ -174,7 +183,7 @@ export default function AdminProductsPage() {
                 </div>
               </article>
             ))}
-        {!isLoading && !items.length ? <div className="rounded-lg border border-neutral-200 bg-white px-4 py-10 text-center text-sm text-neutral-400" data-testid="products-mobile-empty">No products found.</div> : null}
+        {!isLoading && !items.length ? <div className="rounded-lg border border-neutral-200 bg-white px-4 py-10 text-center text-sm text-neutral-600" data-testid="products-mobile-empty">{emptyMessage}</div> : null}
       </div>
 
       <div className="mt-5 hidden overflow-x-auto border border-neutral-200 bg-white md:block">
@@ -239,7 +248,7 @@ export default function AdminProductsPage() {
                   </tr>
                 ))}
             {!isLoading && !items.length ? (
-              <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-neutral-400" data-testid="products-empty">No products found.</td></tr>
+              <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-neutral-600" data-testid="products-empty">{emptyMessage}</td></tr>
             ) : null}
           </tbody>
         </table>

@@ -110,7 +110,9 @@ export default function ProductPage() {
 
   useEffect(() => {
     if (product) {
-      document.title = `${pickLocalized(product.translations, locale)} — MUSLIMAH CANTIK`;
+      const previousTitle = document.title;
+      document.title = `${pickLocalized(product.translations, locale)} — AKSIKU`;
+      return () => { document.title = previousTitle; };
     }
   }, [product, locale]);
 
@@ -199,8 +201,8 @@ export default function ProductPage() {
   const isSkincare = product.product_type === "skincare";
   const isBatik = product.product_type === "batik";
   const isParfum = product.product_type === "parfum";
-  const hasSize = dimensions.some((d) => d.key === "size") &&
-    (["apparel", "hijab"].includes(product.product_type) || isBatik);
+  const hasSize = dimensions.some((d) => d.key === "size");
+  const hasSizeGuide = ["apparel", "hijab"].includes(product.product_type) || isBatik;
 
   const unitPrice = selectedVariant
     ? selectedVariant.sale_price_override ??
@@ -414,9 +416,11 @@ export default function ProductPage() {
           <p data-testid="pdp-preorder-notice" className="mt-2 text-sm leading-relaxed text-primary">
             {t("preorder.label")}
           </p>
-          <p data-testid="pdp-size-availability" className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            {t("preorder.sizeAvailability")}
-          </p>
+          {hasSize ? (
+            <p data-testid="pdp-size-availability" className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              {t("preorder.sizeAvailability")}
+            </p>
+          ) : null}
           <p data-testid="pdp-sku" className="mt-1 text-xs text-muted-foreground">
             {t("pdp.sku")}: {selectedVariant?.sku || "-"}
           </p>
@@ -435,7 +439,7 @@ export default function ProductPage() {
                     </span>
                   ) : null}
                 </p>
-                {dim.key === "size" && hasSize ? <SizeGuide /> : null}
+                {dim.key === "size" && hasSizeGuide ? <SizeGuide /> : null}
               </div>
               <div className="flex flex-wrap gap-2">
                 {dim.values.map((value) => {

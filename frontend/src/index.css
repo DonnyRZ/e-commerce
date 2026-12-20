@@ -73,13 +73,6 @@ code {
     }
 }
 
-@layer components {
-    .brand-wordmark {
-        font-family: "Cormorant Garamond", Georgia, serif;
-        text-rendering: optimizeLegibility;
-    }
-}
-
 @layer base {
     * {
         @apply border-border;

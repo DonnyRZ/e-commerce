@@ -1,53 +1,39 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { useI18n } from "@/i18n";
-import { EDITORIALS, localizedField } from "@/data/demo";
 import { mediaUrl, pickCmsLocalized } from "@/lib/localize";
 import ImageWithFallback from "./ImageWithFallback";
 
-export default function EditorialSection({ stories, title, cmsFailed = false }) {
-  const { locale, t } = useI18n();
-  const items = stories?.length
-    ? stories.map((s) => ({
-        id: s.id,
-        slug: s.slug,
-        image: mediaUrl(s.image_url),
-        label: pickCmsLocalized(s.translations, locale, "eyebrow"),
-        title: pickCmsLocalized(s.translations, locale),
-        alt: pickCmsLocalized(s.translations, locale, "alt_text"),
-        description: pickCmsLocalized(s.translations, locale, "description"),
-        ctaLabel: pickCmsLocalized(s.translations, locale, "cta_label") || (cmsFailed ? t("editorial.cta") : ""),
-        href: s.cta_url || (cmsFailed ? "/shop" : ""),
-      }))
-    : cmsFailed ? EDITORIALS.map((item) => ({
-        id: item.id,
-        slug: item.slug,
-        image: item.image,
-        label: localizedField(item, "labels", locale),
-        title: localizedField(item, "titles", locale),
-        alt: localizedField(item, "titles", locale),
-        description: localizedField(item, "descriptions", locale),
-        ctaLabel: t("editorial.cta"),
-        href: "/shop",
-      })) : [];
+export default function EditorialSection({ stories, title }) {
+  const { locale } = useI18n();
+  const items = (stories || []).map((s) => ({
+    id: s.id,
+    slug: s.slug,
+    image: mediaUrl(s.image_url),
+    label: pickCmsLocalized(s.translations, locale, "eyebrow"),
+    title: pickCmsLocalized(s.translations, locale),
+    alt: pickCmsLocalized(s.translations, locale, "alt_text"),
+    description: pickCmsLocalized(s.translations, locale, "description"),
+    ctaLabel: pickCmsLocalized(s.translations, locale, "cta_label"),
+    href: s.cta_url,
+  }));
 
   if (!items.length) return null;
-  const sectionTitle = title || (cmsFailed ? t("editorial.title") : "");
 
   return (
     <section data-testid="home-editorial" className="py-10 lg:py-14">
-      {sectionTitle ? <h2 className="mb-5 text-lg font-semibold lg:text-xl">{sectionTitle}</h2> : null}
+      {title ? <h2 className="mb-5 text-lg font-semibold lg:text-xl">{title}</h2> : null}
       <div className="grid gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-5">
         {items.map((item) => (
           <article key={item.id} data-testid={`editorial-card-${item.slug}`} className="group">
-            {item.href ? <Link to={item.href} className="block overflow-hidden bg-secondary">
+            {item.image && (item.href ? <Link to={item.href} className="block overflow-hidden bg-secondary">
               <ImageWithFallback
                 src={item.image}
                 alt={item.alt || item.title}
                 loading="lazy"
                 className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
-            </Link> : <div className="overflow-hidden bg-secondary"><ImageWithFallback src={item.image} alt={item.alt || item.title} loading="lazy" className="aspect-[4/3] w-full object-cover" /></div>}
+            </Link> : <div className="overflow-hidden bg-secondary"><ImageWithFallback src={item.image} alt={item.alt || item.title} loading="lazy" className="aspect-[4/3] w-full object-cover" /></div>)}
             <p className="mt-3 text-[11px] font-medium uppercase tracking-widest text-primary">
               {item.label}
             </p>

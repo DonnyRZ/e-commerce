@@ -48,10 +48,10 @@ TELEGRAM_INQUIRIES_ENABLED = os.environ.get(
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_WEBHOOK_SECRET = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip()
 TELEGRAM_STORE_USERNAME = os.environ.get(
-    "TELEGRAM_STORE_USERNAME", "CantikByIndonesia"
+    "TELEGRAM_STORE_USERNAME", ""
 ).strip().lstrip("@").lower()
 TELEGRAM_BOT_USERNAME = os.environ.get(
-    "TELEGRAM_BOT_USERNAME", "MuslimahCantikBot"
+    "TELEGRAM_BOT_USERNAME", ""
 ).strip().lstrip("@").lower()
 TELEGRAM_INQUIRY_TTL_DAYS = 7
 

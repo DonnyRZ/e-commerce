@@ -648,7 +648,10 @@ async def product_detail(slug: str, session: AsyncSession = Depends(get_session)
         if v.is_active
     ]
     out["variants"] = [_variant_out(v) for v in visible_variants]
-    out["size_selection_required"] = department_requires_size_selection(cat.department)
+    # The CMS may create sized items under any department, including a new slug.
+    out["size_selection_required"] = (
+        product.product_type != "general" and department_requires_size_selection(cat.department)
+    ) or any((v.option_values or {}).get("size") for v in visible_variants)
     out.update(
         (await _variant_stats(session, [product.id])).get(product.id, _EMPTY_STATS)
     )

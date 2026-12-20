@@ -854,6 +854,7 @@ class CmsMediaAsset(TimestampMixin, Base):
     __tablename__ = "cms_media_assets"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=uid)
+    is_archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     storage_provider: Mapped[str] = mapped_column(String(20), default="local")
     storage_key: Mapped[str] = mapped_column(String(160), unique=True)
     original_filename: Mapped[str] = mapped_column(String(255), default="")

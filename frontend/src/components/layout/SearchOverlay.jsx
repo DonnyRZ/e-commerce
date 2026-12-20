@@ -126,7 +126,7 @@ export default function SearchOverlay({ open, initialDept, onClose }) {
               <Search className="h-5 w-5" aria-hidden="true" />
             </button>
           </form>
-          <div
+          {departments.length ? <div
             className="mt-6 flex gap-6 overflow-x-auto border-b border-border"
             role="tablist"
             data-testid="search-dept-tabs"
@@ -148,10 +148,10 @@ export default function SearchOverlay({ open, initialDept, onClose }) {
                 {pickLocalized(d.translations, locale)}
               </button>
             ))}
-          </div>
-          <p className="mt-8 text-xs font-medium uppercase tracking-widest text-muted-foreground">
+          </div> : null}
+          {sections.length ? <p className="mt-8 text-xs font-medium uppercase tracking-widest text-muted-foreground">
             {t("search.browseCategories")}
-          </p>
+          </p> : null}
           <div className="mt-4 space-y-8">
             {sections.map(({ items }) => (
               <section key={items[0]?.id}>

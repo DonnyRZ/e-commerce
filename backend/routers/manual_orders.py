@@ -100,8 +100,8 @@ from telegram_inbox_service import (
 
 router = APIRouter(prefix="/api/v1", tags=["manual-orders"])
 require_admin = require_roles("admin")
-logger = logging.getLogger("muslimah_cantik.payment_notifications")
-order_notification_logger = logging.getLogger("muslimah_cantik.order_notifications")
+logger = logging.getLogger("aksiku.payment_notifications")
+order_notification_logger = logging.getLogger("aksiku.order_notifications")
 ALLOWED_SHIPPING_DOCUMENT_TYPES = {
     "image/jpeg",
     "image/png",
@@ -1530,7 +1530,7 @@ async def create_manual_order(
             option_values = variant.option_values or {}
         order_lines.append((raw, product, variant, unit_price, line_total, quantity, option_values))
 
-    order_number = f"MC-{uuid.uuid4().hex[:10].upper()}"
+    order_number = f"AK-{uuid.uuid4().hex[:10].upper()}"
     linked_user = await session.get(User, inquiry.user_id) if inquiry.user_id else None
     order = Order(
         order_number=order_number,

@@ -259,7 +259,7 @@ async def _media_url(session: AsyncSession, media_id: Optional[str]) -> Optional
     if not media_id:
         return None
     asset = await session.get(CmsMediaAsset, media_id)
-    if not asset:
+    if not asset or asset.is_archived:
         return None
     public_url = get_media_storage().public_url(asset.storage_key)
     return public_url or f"/api/v1/cms/media/file/{asset.storage_key}"

@@ -933,6 +933,8 @@ async def upsert_product(session, spec, owner_id, cat_ids):
 
 
 async def seed():
+    if os.getenv("APP_ENV") != "test":
+        raise SystemExit("Demo fixtures require an isolated test environment (APP_ENV=test).")
     async with SessionLocal() as session:
         email = (
             os.environ.get("STORE_OWNER_EMAIL", "").strip().lower()

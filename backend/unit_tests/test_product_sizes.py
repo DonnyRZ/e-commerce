@@ -17,6 +17,13 @@ from routers.admin import _validate_product_sizes, router as admin_router
 
 
 class ProductSizeBehaviorTests(unittest.TestCase):
+    def test_general_products_do_not_inherit_legacy_rules_from_a_reused_slug(self):
+        for department in ("batik", "shoe", "tools"):
+            with self.subTest(department=department):
+                _validate_product_sizes(department, [{}], "general")
+        with self.assertRaises(HTTPException):
+            _validate_product_sizes("batik", [{}], "batik")
+
     def test_legacy_presets_do_not_hide_or_reject_any_size(self):
         old_preset = {
             "applied_clothing": ["M", "L", "XL", "XXL"],

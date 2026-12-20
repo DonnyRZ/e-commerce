@@ -4,19 +4,13 @@ import { getCmsBundle } from "@/lib/api";
 import { pickCmsLocalized } from "@/lib/localize";
 
 export default function AnnouncementBar() {
-  const { locale, t } = useI18n();
-  const { data: bundle, isLoading, isError } = useQuery({
+  const { locale } = useI18n();
+  const { data: bundle } = useQuery({
     queryKey: ["cms", "bundle"],
     queryFn: getCmsBundle,
     staleTime: 60_000,
   });
-  if (isLoading) return null;
-  const configured = bundle?.sections?.some((section) => section.key === "promo_bar");
-  const text = isError
-    ? t("announcement.text")
-    : configured
-      ? pickCmsLocalized(bundle?.announcement?.translations, locale)
-      : "";
+  const text = pickCmsLocalized(bundle?.announcement?.translations, locale);
   if (!text) return null;
   return (
     <div

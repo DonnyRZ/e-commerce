@@ -356,6 +356,8 @@ async def _seed_missing_department_visuals(session) -> int:
 
 
 async def seed():
+    if os.getenv("APP_ENV") != "test":
+        raise SystemExit("Demo fixtures require an isolated test environment (APP_ENV=test).")
     strings = _load_translations()
     async with SessionLocal() as session:
         entries = (await session.execute(select(CmsContentEntry))).scalars().all()

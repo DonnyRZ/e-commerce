@@ -231,6 +231,9 @@ def _upsert_section(bind, slug: str, product_ids: list[str]) -> None:
 
 def upgrade() -> None:
     bind = op.get_bind()
+    # Only migrate existing installations. A new storefront starts empty.
+    if not bind.scalar(sa.text("SELECT EXISTS (SELECT 1 FROM cms_content_entries)")):
+        return
     _prepare_legacy_rows(bind)
     for slug, slugs in PRODUCT_SLUGS.items():
         _upsert_section(bind, slug, _product_ids(bind, slugs))

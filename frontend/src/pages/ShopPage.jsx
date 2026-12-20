@@ -5,11 +5,11 @@ import { useI18n } from "@/i18n";
 import {
   getCategory,
   getCatalogTree,
+  getCmsBundle,
   getFilters,
   getProducts,
 } from "@/lib/api";
 import { mediaUrl, pickLocalized, toCardCategory, toCardProduct } from "@/lib/localize";
-import { CATEGORY_VISUALS } from "@/lib/catalogVisuals";
 import { findTaxonomyNode, leafTaxonomy } from "@/lib/taxonomy";
 import CategoryStrip from "@/components/common/CategoryStrip";
 import ProductGrid from "@/components/common/ProductGrid";
@@ -74,6 +74,12 @@ export default function ShopPage() {
     queryFn: getCatalogTree,
     staleTime: 5 * 60 * 1000,
   });
+  const { data: cmsBundle } = useQuery({
+    queryKey: ["cms", "bundle"],
+    queryFn: getCmsBundle,
+    enabled: !category && !department,
+    staleTime: 60_000,
+  });
   const { data: categoryDetail } = useQuery({
     queryKey: ["category", category],
     queryFn: () => getCategory(category),
@@ -107,7 +113,7 @@ export default function ShopPage() {
 
   const activeDept = catalogTree.find((d) => d.slug === department);
   const activeNode = category
-    ? categoryDetail
+    ? findTaxonomyNode(catalogTree, category) || categoryDetail
     : activeDept || findTaxonomyNode(catalogTree, department);
   const title = categoryDetail
     ? pickLocalized(categoryDetail.translations, locale)
@@ -117,20 +123,15 @@ export default function ShopPage() {
         ? t(BADGE_TITLES[badge])
         : t("page.title.shop");
 
-  // Every department exposes one flat category strip. Products are assigned
-  // directly to these categories.
-  const stripNodes = activeNode?.kind === "department"
-    ? leafTaxonomy([activeNode])
-    : activeNode?.children?.length
-    ? activeNode.children
-    : categoryDetail
-      ? []
-    : catalogTree.flatMap((node) => node.children || []);
-  const stripCategories = stripNodes
-    .map((c) => ({
-      ...toCardCategory(c, locale),
-      image: mediaUrl(c.image_url) || CATEGORY_VISUALS[c.slug] || "",
-    }));
+  const browsingDepartments = !category && !department;
+  const stripNodes = browsingDepartments
+    ? catalogTree
+    : activeNode?.kind === "department" ? leafTaxonomy([activeNode]) : activeNode?.children || [];
+  const visuals = new Map((cmsBundle?.department_visuals || []).map((item) => [item.slug, item.image_url]));
+  const stripCategories = stripNodes.map((node) => ({
+    ...toCardCategory(node, locale),
+    image: mediaUrl((browsingDepartments && visuals.get(node.slug)) || node.image_url),
+  }));
 
   const breadcrumbNodes = categoryDetail?.ancestors || (activeDept ? [activeDept] : []);
 
@@ -210,7 +211,11 @@ export default function ShopPage() {
 
       {stripCategories.length ? (
         <div className="mt-8">
-          <CategoryStrip categories={stripCategories} nameOf={(c) => c.name} />
+          <CategoryStrip
+            categories={stripCategories}
+            nameOf={(c) => c.name}
+            linkFor={browsingDepartments ? (node) => "/shop?department=" + node.slug : undefined}
+          />
         </div>
       ) : null}
 
