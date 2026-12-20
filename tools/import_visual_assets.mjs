@@ -204,6 +204,7 @@ async function main() {
     if (!cmsEntry) throw new Error(`CMS entry not found: ${entry.entity_slug}`);
     const asset = assets.get(entry.asset_key);
     await patch(`/admin/cms/content/${cmsEntry.id}`, {
+      expected_revision: cmsEntry.revision,
       media_id: asset.media_id,
       payload: cmsMediaPayload(cmsEntry),
     });

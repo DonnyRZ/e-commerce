@@ -40,6 +40,7 @@ function App() {
               <Route path="/search" element={<SearchPage />} />
               <Route path="/product/:slug" element={<ProductPage />} />
               <Route path="/page/:slug" element={<CmsPublicPage />} />
+              <Route path="/stories/:slug" element={<CmsPublicPage story />} />
               <Route path="/preview/:token" element={<CmsPreviewPage />} />
               <Route path="/faq" element={<FaqPage />} />
               <Route path="/login" element={<LoginPage />} />

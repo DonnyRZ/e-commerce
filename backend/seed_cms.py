@@ -94,21 +94,14 @@ EDITORIAL_DESCRIPTIONS = {
     },
 }
 
-SECTION_KEYS = [
-    "promo_bar", "hero", "categories", "best_sellers",
-    "new_arrivals", "skincare", "daily_style", "stories", "footer",
-]
+SECTION_KEYS = ["categories", "best_sellers", "new_arrivals", "skincare", "daily_style"]
 
 SECTION_TITLES = {
-    "promo_bar": {loc: "" for loc in LOCALES},
-    "hero": {"en": "Curated fashion from Indonesia", "id": "Pilihan fashion dari Indonesia", "uz": "Indoneziyadan tanlangan moda", "ru": "Избранная мода из Индонезии"},
     "categories": {"en": "Shop by Department", "id": "Belanja berdasarkan Department", "uz": "Bo'lim bo'yicha xarid qiling", "ru": "Покупайте по отделам"},
     "best_sellers": {"en": "Best Sellers", "id": "Terlaris", "uz": "Eng ko‘p sotilganlar", "ru": "Бестселлеры"},
     "new_arrivals": {"en": "New Arrivals", "id": "Koleksi Terbaru", "uz": "Yangi kelganlar", "ru": "Новинки"},
     "skincare": {"en": "Skincare Essentials", "id": "Rawat Kulitmu", "uz": "Teri parvarishi", "ru": "Уход за кожей"},
     "daily_style": {"en": "Everyday Style", "id": "Gaya Sehari-hari", "uz": "Kundalik uslub", "ru": "Повседневный стиль"},
-    "stories": {"en": "Stories & Guides", "id": "Cerita & Panduan", "uz": "Hikoyalar va qo'llanmalar", "ru": "Истории и гиды"},
-    "footer": {loc: "" for loc in LOCALES},
 }
 
 HOMEPAGE_PRODUCT_SLUGS = {
@@ -521,7 +514,7 @@ async def seed():
                 "homepage_section", f"Section: {key}", key,
                 {loc: {"title": SECTION_TITLES[key][loc]} for loc in LOCALES},
                 sort_order=idx, payload=payload,
-                status="draft" if key == "promo_bar" else "published",
+                status="published",
             )
         # stories & guides
         for idx, slug in enumerate(EDITORIAL_SLUGS):

@@ -26,6 +26,8 @@ import ImageWithFallback from "@/components/common/ImageWithFallback";
 import PriceDisplay from "@/components/common/PriceDisplay";
 import { Skeleton } from "@/components/ui/skeleton";
 
+const unavailable = (item) => item.availability !== "pre_order" || !item.sku;
+
 export default function CartPage() {
   const { t, locale } = useI18n();
   const { cartMergeError, cartMergePending, retryCartMerge } = useAuth();
@@ -47,6 +49,7 @@ export default function CartPage() {
     retry: false,
   });
   const [openingTelegram, setOpeningTelegram] = useState(false);
+  const hasUnavailable = cart?.items?.some(unavailable);
   const busy = useRef(false);
   const refreshedAfterDelivery = useRef(null);
   const signature = cartSignature(cart, locale);
@@ -74,7 +77,7 @@ export default function CartPage() {
     telegramStatusQuery.isSuccess && telegramStatusQuery.data?.available === true;
 
   const handleConfirm = async () => {
-    if (!telegramAvailable || busy.current || cartMutationsBlocked) return;
+    if (!telegramAvailable || busy.current || cartMutationsBlocked || hasUnavailable) return;
     busy.current = true;
     setOpeningTelegram(true);
     let attemptSignature = signature;
@@ -90,6 +93,10 @@ export default function CartPage() {
         : (await refetchCart({ throwOnError: true })).data;
       if (!active?.inquiry && !retryingAttempt && !freshCart?.items?.length) {
         toast.error(t("cart.confirmCartChanged"));
+        return;
+      }
+      if (freshCart?.items?.some(unavailable)) {
+        toast.error(t("cart.unavailable"));
         return;
       }
       const currentSignature = retryingAttempt && active?.signature
@@ -136,9 +143,9 @@ export default function CartPage() {
         saveHandoff(next); setHandoff(next);
       }
       const detail = error.response?.data?.detail;
-      if (detail?.error === "cart_empty") {
+      if (detail?.error === "cart_empty" || detail?.error === "cart_item_unavailable") {
         try { await refetchCart({ throwOnError: true }); } catch { /* Keep the inquiry error visible. */ }
-        toast.error(t("cart.confirmCartChanged"));
+        toast.error(t(detail.error === "cart_empty" ? "cart.confirmCartChanged" : "cart.unavailable"));
       } else if (error.response?.status === 429 || detail === "too_many_requests") {
         toast.error(t("cart.confirmRateLimited"));
       } else {
@@ -262,7 +269,7 @@ export default function CartPage() {
                           {item.sku}
                         </p>
                         <p data-testid={`cart-preorder-${item.id}`} className="mt-1 text-xs font-medium text-primary">
-                          {t("preorder.label")}
+                          {unavailable(item) ? <span className="text-red-700">{t("cart.unavailable")}</span> : t("preorder.label")}
                         </p>
                         {item.availability === "pre_order" && item.size_available_for_new_orders === false ? (
                           <p data-testid={`cart-legacy-size-${item.id}`} className="mt-1 text-xs text-muted-foreground">
@@ -307,7 +314,7 @@ export default function CartPage() {
                           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       </div>
-                      <PriceDisplay
+                      {!unavailable(item) && <PriceDisplay
                         amount={item.line_total}
                         compareAt={
                           item.compare_at_price
@@ -315,7 +322,7 @@ export default function CartPage() {
                             : null
                         }
                         className="text-sm"
-                      />
+                      />}
                     </div>
                   </div>
                 </li>
@@ -324,7 +331,7 @@ export default function CartPage() {
           </ul>
           <aside data-testid="cart-summary" className="h-fit border border-border p-5 lg:sticky lg:top-28">
             <p data-testid="cart-preorder-label" className="mb-3 text-sm font-medium text-primary">
-              {t("preorder.label")}
+              {hasUnavailable ? t("cart.unavailable") : t("preorder.label")}
             </p>
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">{t("cart.subtotal")}</span>
@@ -343,7 +350,7 @@ export default function CartPage() {
             <button
               type="button"
               data-testid="cart-telegram-confirm"
-              disabled={!telegramAvailable || openingTelegram || cartMutationsBlocked}
+              disabled={!telegramAvailable || openingTelegram || cartMutationsBlocked || hasUnavailable}
               aria-busy={openingTelegram}
               onClick={handleConfirm}
               className="mt-5 flex h-12 w-full items-center justify-center bg-foreground text-sm font-semibold text-background transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"

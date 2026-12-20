@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 let mockReceiptStatus = "pending";
 const mockRefetchCart = jest.fn();
-let mockCartItem = { id: "a", quantity: 1, unit_price: 100, translations: {}, option_values: {} };
+let mockCartItem = { id: "a", availability: "pre_order", sku: "A", quantity: 1, unit_price: 100, translations: {}, option_values: {} };
 jest.mock("@tanstack/react-query", () => ({ useQuery: (options) => options.queryKey[0] === "telegram-inquiry-status"
   ? { isSuccess: true, data: { available: true, store_username: "store" } }
   : { data: { status: options.queryKey[0] === "telegram-receipt" ? mockReceiptStatus : "pending" } } }));
@@ -29,7 +29,7 @@ beforeEach(() => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   sessionStorage.clear();
   mockReceiptStatus = "pending";
-  mockCartItem = { id: "a", quantity: 1, unit_price: 100, translations: {}, option_values: {} };
+  mockCartItem = { id: "a", availability: "pre_order", sku: "A", quantity: 1, unit_price: 100, translations: {}, option_values: {} };
   mockRefetchCart.mockReset();
   mockRefetchCart.mockResolvedValue({
     data: { id: "cart", item_count: 1, items: [mockCartItem] },
@@ -96,7 +96,7 @@ test("checks the server cart before preparing inquiry and refreshes again after 
 
 test("keeps a cart's retired size processable but prevents increasing its quantity", async () => {
   mockCartItem = {
-    id: "legacy-size",
+    id: "legacy-size", sku: "A-S",
     quantity: 2,
     unit_price: 100,
     translations: {},
@@ -110,4 +110,19 @@ test("keeps a cart's retired size processable but prevents increasing its quanti
   expect(container.querySelector('[data-testid="cart-qty-plus-legacy-size"]').disabled).toBe(true);
   expect(container.querySelector('[data-testid="cart-qty-minus-legacy-size"]').disabled).toBe(false);
   expect(button().disabled).toBe(false);
+});
+
+test("unavailable line blocks Telegram and remains identifiable", async () => {
+  mockCartItem = { ...mockCartItem, sku: "", availability: "unavailable", unit_price: 0 };
+  await act(async () => root.render(<CartPage />));
+  expect(button().disabled).toBe(true);
+  expect(container.querySelector('[data-testid="cart-preorder-a"]').textContent).toContain("cart.unavailable");
+});
+
+test("a stale line discovered on refresh blocks the whole mixed cart", async () => {
+  mockRefetchCart.mockResolvedValueOnce({ data: { items: [mockCartItem, { availability: "invalid", sku: "" }] } });
+  await act(async () => root.render(<CartPage />));
+  await act(async () => button().click());
+  expect(createTelegramCartInquiry).not.toHaveBeenCalled();
+  expect(toast.error).toHaveBeenCalledWith("cart.unavailable");
 });

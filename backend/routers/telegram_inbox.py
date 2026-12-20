@@ -36,6 +36,8 @@ from db.models import (
     utcnow,
 )
 from db.session import get_session
+from pending_items import catalog_price, merge_items
+from taxonomy import active_taxonomy_chain, active_taxonomy_ids_select
 from telegram_inbox_service import (
     apply_direct_default_locale,
     candidate_copy,
@@ -90,14 +92,6 @@ class InboxPendingOrderCreateIn(BaseModel):
 
 def _error(status: int, code: str, **extra: Any) -> HTTPException:
     return HTTPException(status_code=status, detail={"error": code, **extra})
-
-
-def _price(product: Product, variant: ProductVariant) -> int:
-    if variant.sale_price_override is not None:
-        return int(variant.sale_price_override)
-    if variant.price_override is not None:
-        return int(variant.price_override)
-    return int(product.base_price)
 
 
 def _media_url(product: Product, variant: ProductVariant) -> Optional[str]:
@@ -909,7 +903,10 @@ async def search_products(
     products = (
         await session.execute(
             select(Product)
+            .join(Category, Category.id == Product.category_id)
             .where(
+                Category.kind == "category",
+                Product.category_id.in_(active_taxonomy_ids_select()),
                 Product.status == "active",
                 Product.is_demo.is_(False),
                 or_(
@@ -955,7 +952,7 @@ async def search_products(
                         "sku": variant.sku,
                         "option_values": variant.option_values or {},
                         "option_label": _option_label(variant.option_values or {}),
-                        "unit_price": _price(product, variant),
+                        "unit_price": catalog_price(product, variant),
                     }
                     for variant in variants
                 ],
@@ -974,8 +971,8 @@ async def create_candidate(
 ):
     conversation = await _load_conversation(session, conversation_id)
     connection = await _reply_context(session, conversation)
-    product = await session.get(Product, payload.product_id)
-    variant = await session.get(ProductVariant, payload.variant_id)
+    product = await session.get(Product, payload.product_id, with_for_update=True)
+    variant = await session.get(ProductVariant, payload.variant_id, with_for_update=True)
     category = await session.get(Category, product.category_id) if product else None
     if (
         not product
@@ -985,6 +982,8 @@ async def create_candidate(
         or variant.product_id != product.id
         or not variant.is_active
         or not category
+        or category.kind != "category"
+        or not await active_taxonomy_chain(session, category)
     ):
         raise _error(409, "catalog_item_unavailable")
     source_message = None
@@ -1030,7 +1029,7 @@ async def create_candidate(
     )
     session.add(candidate)
     await session.commit()
-    caption = candidate_copy(locale, product_name, variant.sku, payload.quantity)
+    caption = candidate_copy(locale, product_name, variant.sku, payload.quantity, _option_label(candidate.option_values))
     markup = candidate_keyboard(token, locale)
     try:
         if image_url and image_url.startswith(("https://", "http://")):
@@ -1185,9 +1184,13 @@ async def add_conversation_candidates_to_pending_orders(
             or variant.product_id != product.id
             or not variant.is_active
             or not category
+            or category.kind != "category"
+            or not await active_taxonomy_chain(session, category)
         ):
             raise _error(409, "catalog_item_unavailable", sku=candidate.sku)
-        unit_price = _price(product, variant)
+        if candidate.sku != variant.sku or (candidate.option_values or {}) != (variant.option_values or {}):
+            raise _error(409, "inquiry_item_changed", sku=candidate.sku)
+        unit_price = catalog_price(product, variant)
         line_total = unit_price * candidate.quantity
         subtotal += line_total
         currencies.add(product.currency)
@@ -1205,6 +1208,7 @@ async def add_conversation_candidates_to_pending_orders(
                 "_candidate_id": candidate.id,
             }
         )
+    items = merge_items(items)
     if len(currencies) != 1:
         raise _error(409, "mixed_currency_order_unsupported")
 

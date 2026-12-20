@@ -88,7 +88,7 @@ class TelegramInboxWorkflowTests(unittest.IsolatedAsyncioTestCase):
             sku="SKU-1",
             option_values={"Size": "M"},
         )
-        category = SimpleNamespace(id="category-1")
+        category = SimpleNamespace(id="category-1", kind="category")
         events = []
         added = []
 
@@ -124,6 +124,7 @@ class TelegramInboxWorkflowTests(unittest.IsolatedAsyncioTestCase):
                 "_load_conversation",
                 new=AsyncMock(return_value=conversation),
             ),
+            patch.object(telegram_inbox_router, "active_taxonomy_chain", new=AsyncMock(return_value=True)),
             patch.object(telegram_inbox_router, "audit", new=AsyncMock()),
         ):
             result = await add_conversation_candidates_to_pending_orders(

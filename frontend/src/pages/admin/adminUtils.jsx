@@ -70,6 +70,8 @@ export function adminDeleteError(error, subject = "Item") {
     cart_items: "keranjang",
     wishlist_items: "wishlist",
     reservations: "reservasi stok",
+    telegram_candidates: "konfirmasi produk di Inbox",
+    web_inquiries: "permintaan web",
   };
   const usedBy = Object.entries(references)
     .filter(([, count]) => Number(count) > 0)

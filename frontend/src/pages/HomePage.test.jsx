@@ -2,13 +2,15 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { getProducts } from "@/lib/api";
 import HomePage from "./HomePage";
+import CmsPublicPage from "./CmsPublicPage";
 
 let mockCatalog;
 let mockCms;
 let mockSelectedQuery;
+let mockProducts;
 
 jest.mock("@tanstack/react-query", () => ({
-  useQuery: ({ queryKey, queryFn, enabled }) => {
+  useQuery: ({ queryKey, queryFn, enabled, select }) => {
     if (queryKey[1] === "home-selected" && enabled) mockSelectedQuery = queryFn;
     if (queryKey[0] === "catalog-tree") {
       return {
@@ -28,6 +30,7 @@ jest.mock("@tanstack/react-query", () => ({
       };
     }
     if (queryKey[0] === "cms") {
+      if (select) return { data: select(mockCms.data) };
       if (mockCms) return mockCms;
       return {
         data: {
@@ -42,10 +45,11 @@ jest.mock("@tanstack/react-query", () => ({
         isError: false,
       };
     }
-    return { data: { items: [] }, isSuccess: true, isLoading: false, isError: false };
+    return { data: { items: mockProducts }, isSuccess: true, isLoading: false, isError: false };
   },
 }));
 jest.mock("react-router-dom", () => ({
+  useParams: () => ({ slug: "cerita" }),
   Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>,
 }), { virtual: true });
 jest.mock("@/i18n", () => ({ useI18n: () => ({ locale: "id", t: (key) => key }) }));
@@ -60,6 +64,7 @@ beforeEach(() => {
   mockCatalog = undefined;
   mockCms = undefined;
   mockSelectedQuery = undefined;
+  mockProducts = [];
   getProducts.mockReset();
   global.IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
@@ -73,6 +78,45 @@ test("empty catalog and CMS show only the empty state with a link to browse the 
   await act(async () => root.render(<HomePage />));
   expect(container.querySelector('[data-testid="home-empty"] a').getAttribute("href")).toBe("/shop");
   expect(container.querySelector('img, video, [data-testid="home-hero"], [data-testid="home-departments"]')).toBeNull();
+});
+
+test("CMS order and translated headings apply to published and previewed sections", async () => {
+  const row = (key, order, title) => ({
+    id: key, key, sort_order: order, translations: { en: { title } }, payload: { product_ids: ["product-id"] },
+  });
+  mockProducts = [{ id: "product-id", slug: "sample" }];
+  mockCms = { isSuccess: true, data: { sections: [
+    row("best_sellers", 90, "Last"), row("new_arrivals", 1, "First"), row("categories", 50, "Middle"),
+    row("departments", 0, "Legacy"), row("footer", 0, "Not a row"),
+  ] } };
+  const headings = () => Array.from(container.querySelectorAll("h2"), (node) => node.textContent);
+  await act(async () => root.render(<HomePage />));
+  expect(headings()).toEqual(["First", "Middle", "Last"]);
+  const preview = { ...row("best_sellers", 0, "Draft"), slug: "best_sellers" };
+  await act(async () => root.render(<HomePage previewSection={preview} previewLocale="en" />));
+  expect(headings()).toEqual(["Draft", "First", "Middle"]);
+  mockCms.data.sections[0] = preview;
+  await act(async () => root.render(<HomePage />));
+  expect(headings()).toEqual(["Draft", "First", "Middle"]);
+});
+
+test("hidden departments stay hidden even if there are active departments", async () => {
+  mockCms = { isSuccess: true, data: { hidden_sections: ["categories"] } };
+  await act(async () => root.render(<HomePage />));
+  expect(container.querySelector('[data-testid="home-departments"]')).toBeNull();
+});
+
+test("story with full body opens a published article and preserves the separate CTA", async () => {
+  mockCms = { isSuccess: true, data: { stories: [{
+    id: "s1", slug: "cerita", cta_url: "/shop",
+    translations: { id: { title: "Judul", description: "Ringkasan", body: "Bacaan lengkap", cta_label: "Belanja" } },
+  }] } };
+  await act(async () => root.render(<HomePage />));
+  expect(container.querySelector("h3 a").getAttribute("href")).toBe("/stories/cerita");
+  expect(container.querySelector('[data-testid="editorial-cta-cerita"]').getAttribute("href")).toBe("/shop");
+  await act(async () => root.render(<CmsPublicPage story />));
+  expect(container.textContent).toContain("Bacaan lengkap");
+  expect(container.querySelector("article a").getAttribute("href")).toBe("/shop");
 });
 
 test("four full CMS rows and a hero stay within API query limits", async () => {

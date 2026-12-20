@@ -101,6 +101,20 @@ class Recovery(unittest.IsolatedAsyncioTestCase):
             send.assert_awaited_once()
             reconcile.assert_awaited_once_with(session, "cart", inquiry.snapshot["items"])
 
+    async def test_bad_legacy_snapshot_expires_without_sending_or_clearing_cart(self):
+        session, inquiry, message = fixture()
+        inquiry.snapshot["items"] = [{"sku": "", "availability": "unavailable"}]
+        with (
+            patch.object(router, "send_inquiry", AsyncMock()) as send,
+            patch.object(router, "_send_expired", AsyncMock()) as expired,
+            patch.object(router, "_remove_submitted_cart_quantities", AsyncMock()) as reconcile,
+        ):
+            await router._handle_business_message(session, message, 10)
+            send.assert_not_awaited()
+            reconcile.assert_not_awaited()
+            expired.assert_awaited_once()
+            self.assertEqual(inquiry.status, "expired")
+
     async def test_other_chat_cannot_retry_bound_reference(self):
         session, inquiry, message = fixture()
         inquiry.telegram_chat_id = 456
@@ -150,6 +164,22 @@ class Recovery(unittest.IsolatedAsyncioTestCase):
         self.assertIn(REF, result["message"])
         limit.assert_not_awaited()
         snapshot.assert_not_awaited()
+
+    async def test_unavailable_line_blocks_mixed_cart_before_quota(self):
+        session = SimpleNamespace(scalar=AsyncMock(side_effect=[SimpleNamespace(id="cart"), None]))
+        cart = {"items": [{"sku": "A", "availability": "pre_order"}, {"sku": "", "availability": "unavailable"}]}
+        with (
+            patch.object(router, "_status", AsyncMock(return_value={"available": True})),
+            patch.object(router, "_find_cart", AsyncMock(return_value=SimpleNamespace(id="cart"))),
+            patch.object(router, "_cart_payload", AsyncMock(return_value=cart)),
+            patch.object(router, "_limit_inquiry", AsyncMock()) as limit,
+            self.assertRaises(HTTPException) as error,
+        ):
+            await router.create_inquiry(router.InquiryRequest(locale="id"), None,
+                guest=True, idempotency_key="mixed-cart-inquiry-key", session=session)
+        self.assertEqual(error.exception.status_code, 409)
+        self.assertEqual(error.exception.detail["error"], "cart_item_unavailable")
+        limit.assert_not_awaited()
 
     async def test_empty_cart_does_not_consume_inquiry_quota(self):
         session = SimpleNamespace(

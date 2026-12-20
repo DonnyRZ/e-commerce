@@ -592,6 +592,22 @@ def test_payment_review_note(admin):
 # ------------------------------ CMS workflow ---------------------------------
 
 
+def _cms_status(admin, entry, action):
+    return admin.post(f"{API}/admin/cms/content/{entry['id']}/status",
+                      json={"action": action, "expected_revision": entry["revision"]})
+
+
+def _remove_cms_entry(admin, entry_id):
+    path = f"{API}/admin/cms/content/{entry_id}"
+    current = admin.get(path)
+    if current.status_code == 404:
+        return
+    entry = current.json()
+    if entry["status"] != "archived":
+        entry = _cms_status(admin, entry, "archive").json()
+    assert admin.delete(path, params={"expected_revision": entry["revision"]}).status_code == 204
+
+
 def test_cms_draft_never_leaks(admin):
     tag = uuid.uuid4().hex[:8]
     slug = f"test-page-{tag}"
@@ -611,21 +627,22 @@ def test_cms_draft_never_leaks(admin):
     # draft invisible to the public API
     assert requests.get(f"{API}/cms/public/pages/{slug}").status_code == 404
 
-    r = admin.post(f"{API}/admin/cms/content/{entry['id']}/status", json={"action": "publish"})
+    r = _cms_status(admin, entry, "publish")
     assert r.status_code == 200 and r.json()["status"] == "published"
     pub = requests.get(f"{API}/cms/public/pages/{slug}")
     assert pub.status_code == 200
     assert pub.json()["translations"]["en"]["title"] == "Secret draft"
 
-    r = admin.post(f"{API}/admin/cms/content/{entry['id']}/status", json={"action": "unpublish"})
+    r = _cms_status(admin, r.json(), "unpublish")
     assert r.status_code == 200
     assert requests.get(f"{API}/cms/public/pages/{slug}").status_code == 404
 
     # invalid transition: draft -> unpublish
-    r = admin.post(f"{API}/admin/cms/content/{entry['id']}/status", json={"action": "unpublish"})
+    entry = r.json()
+    r = _cms_status(admin, entry, "unpublish")
     assert r.status_code == 400
 
-    r = admin.post(f"{API}/admin/cms/content/{entry['id']}/status", json={"action": "archive"})
+    r = _cms_status(admin, entry, "archive")
     assert r.status_code == 200 and r.json()["status"] == "archived"
 
 
@@ -643,7 +660,7 @@ def test_cms_crud_for_every_content_type(admin):
     try:
         for content_type in types:
             internal_name = f"CMS {content_type} {tag}"
-            slug = "" if content_type in ("homepage_section", "department_visual") else f"{content_type}-{tag}"
+            slug = "" if content_type in ("homepage_section", "department_visual") else f"{content_type.replace('_', '-')}-{tag}"
             translations = {
                 "en": {
                     "title": f"{content_type} {tag}",
@@ -671,7 +688,7 @@ def test_cms_crud_for_every_content_type(admin):
             if content_type == "footer_item":
                 renamed_group = admin.patch(
                     f"{API}/admin/cms/content/{footer_group_id}",
-                    json={"slug": f"renamed-{tag}"},
+                    json={"slug": f"renamed-{tag}", "expected_revision": footer_group_revision},
                 )
                 assert renamed_group.status_code == 409
                 assert renamed_group.json()["detail"]["error"] == "footer_group_in_use"
@@ -684,20 +701,17 @@ def test_cms_crud_for_every_content_type(admin):
 
             updated = admin.patch(
                 f"{API}/admin/cms/content/{entry['id']}",
-                json={"internal_name": f"{internal_name} edited"},
+                json={"internal_name": f"{internal_name} edited", "expected_revision": entry["revision"]},
             )
             assert updated.status_code == 200, f"{content_type}: {updated.status_code} {updated.text}"
+            if content_type == "footer_group":
+                footer_group_revision = updated.json()["revision"]
             assert admin.get(f"{API}/admin/cms/content/{entry['id']}").json()["internal_name"].endswith("edited")
     finally:
         # Delete children before their footer group, preserving test data safety
         # even if an assertion fails partway through the type matrix.
         for entry_id in reversed(created_ids):
-            current = admin.get(f"{API}/admin/cms/content/{entry_id}")
-            if current.status_code != 200:
-                continue
-            if current.json()["status"] != "archived":
-                admin.post(f"{API}/admin/cms/content/{entry_id}/status", json={"action": "archive"})
-            admin.delete(f"{API}/admin/cms/content/{entry_id}")
+            _remove_cms_entry(admin, entry_id)
 
 
 def test_published_cms_edits_are_staged_until_publish(admin):
@@ -714,13 +728,14 @@ def test_published_cms_edits_are_staged_until_publish(admin):
     assert created.status_code == 201, created.text
     entry_id = created.json()["id"]
     try:
-        r = admin.post(f"{API}/admin/cms/content/{entry_id}/status", json={"action": "publish"})
+        r = _cms_status(admin, created.json(), "publish")
         assert r.status_code == 200, r.text
         assert requests.get(f"{API}/cms/public/pages/{slug}").json()["translations"]["en"]["title"] == "Live title"
 
         r = admin.patch(
             f"{API}/admin/cms/content/{entry_id}",
-            json={"translations": {"en": {"title": "Draft title", "body": "Draft body"}}},
+            json={"translations": {"en": {"title": "Draft title", "body": "Draft body"}},
+                  "expected_revision": r.json()["revision"]},
         )
         assert r.status_code == 200, r.text
         detail = r.json()
@@ -740,7 +755,8 @@ def test_published_cms_edits_are_staged_until_publish(admin):
         revisions = admin.get(f"{API}/admin/cms/content/{entry_id}/revisions").json()
         published_revision = next(revision for revision in revisions if revision["action"] == "published")
         restored = admin.post(
-            f"{API}/admin/cms/content/{entry_id}/restore/{published_revision['id']}"
+            f"{API}/admin/cms/content/{entry_id}/restore/{published_revision['id']}",
+            json={"expected_revision": detail["revision"]},
         )
         assert restored.status_code == 200, restored.text
         assert restored.json()["has_unpublished_changes"] is True
@@ -749,22 +765,19 @@ def test_published_cms_edits_are_staged_until_publish(admin):
 
         r = admin.patch(
             f"{API}/admin/cms/content/{entry_id}",
-            json={"translations": {"en": {"title": "Draft title", "body": "Draft body"}}},
+            json={"translations": {"en": {"title": "Draft title", "body": "Draft body"}},
+                  "expected_revision": restored.json()["revision"]},
         )
         assert r.status_code == 200, r.text
 
-        r = admin.post(f"{API}/admin/cms/content/{entry_id}/status", json={"action": "publish"})
+        r = _cms_status(admin, r.json(), "publish")
         assert r.status_code == 200, r.text
         assert r.json()["has_unpublished_changes"] is False
         assert requests.get(f"{API}/cms/public/pages/{slug}").json()["translations"]["en"]["title"] == "Draft title"
 
-        assert admin.delete(f"{API}/admin/cms/content/{entry_id}").status_code == 409
+        assert admin.delete(f"{API}/admin/cms/content/{entry_id}", params={"expected_revision": r.json()["revision"]}).status_code == 409
     finally:
-        current = admin.get(f"{API}/admin/cms/content/{entry_id}")
-        if current.status_code == 200:
-            if current.json()["status"] != "archived":
-                admin.post(f"{API}/admin/cms/content/{entry_id}/status", json={"action": "archive"})
-            admin.delete(f"{API}/admin/cms/content/{entry_id}")
+        _remove_cms_entry(admin, entry_id)
 
 
 def test_publish_requires_english_content_and_delete_requires_archive(admin):
@@ -779,16 +792,12 @@ def test_publish_requires_english_content_and_delete_requires_archive(admin):
     assert created.status_code == 201, created.text
     entry_id = created.json()["id"]
     try:
-        r = admin.post(f"{API}/admin/cms/content/{entry_id}/status", json={"action": "publish"})
+        r = _cms_status(admin, created.json(), "publish")
         assert r.status_code == 400
         assert r.json()["detail"]["error"] == "incomplete_english"
-        assert admin.delete(f"{API}/admin/cms/content/{entry_id}").status_code == 409
+        assert admin.delete(f"{API}/admin/cms/content/{entry_id}", params={"expected_revision": created.json()["revision"]}).status_code == 409
     finally:
-        current = admin.get(f"{API}/admin/cms/content/{entry_id}")
-        if current.status_code == 200:
-            if current.json()["status"] != "archived":
-                admin.post(f"{API}/admin/cms/content/{entry_id}/status", json={"action": "archive"})
-            admin.delete(f"{API}/admin/cms/content/{entry_id}")
+        _remove_cms_entry(admin, entry_id)
 
 
 def test_cms_validates_relations_sections_and_duplicate_slugs(admin):
@@ -852,11 +861,7 @@ def test_cms_validates_relations_sections_and_duplicate_slugs(admin):
         assert second.status_code == 409
         assert second.json()["detail"]["error"] == "duplicate_slug"
     finally:
-        current = admin.get(f"{API}/admin/cms/content/{entry_id}")
-        if current.status_code == 200:
-            if current.json()["status"] != "archived":
-                admin.post(f"{API}/admin/cms/content/{entry_id}/status", json={"action": "archive"})
-            admin.delete(f"{API}/admin/cms/content/{entry_id}")
+        _remove_cms_entry(admin, entry_id)
 
 
 def test_cms_preview_token(admin):
@@ -875,7 +880,7 @@ def test_cms_preview_token(admin):
     pub = requests.get(f"{BASE}{r.json()['preview_url']}")  # no auth required
     assert pub.status_code == 200
     assert pub.json()["translations"]["en"]["title"] == "Preview me"
-    admin.post(f"{API}/admin/cms/content/{entry['id']}/status", json={"action": "archive"})
+    _remove_cms_entry(admin, entry["id"])
 
 
 def test_cms_content_safety(admin):
@@ -917,16 +922,17 @@ def test_cms_revision_restore(admin):
     entry = r.json()
     r = admin.patch(
         f"{API}/admin/cms/content/{entry['id']}",
-        json={"translations": {"en": {"title": "V2 title"}}},
+        json={"translations": {"en": {"title": "V2 title"}}, "expected_revision": entry["revision"]},
     )
     assert r.status_code == 200
     revs = admin.get(f"{API}/admin/cms/content/{entry['id']}/revisions").json()
     assert len(revs) >= 2
-    r = admin.post(f"{API}/admin/cms/content/{entry['id']}/restore/{revs[-1]['id']}")
+    r = admin.post(f"{API}/admin/cms/content/{entry['id']}/restore/{revs[-1]['id']}",
+                   json={"expected_revision": r.json()["revision"]})
     assert r.status_code == 200
     assert r.json()["translations"]["en"]["title"] == "V1 title"
     assert r.json()["status"] == "draft"
-    admin.post(f"{API}/admin/cms/content/{entry['id']}/status", json={"action": "archive"})
+    _remove_cms_entry(admin, entry["id"])
 
 
 # ------------------------------ media ----------------------------------------
@@ -1016,11 +1022,7 @@ def test_media_in_use_cannot_be_deleted(admin):
         assert blocked.json()["detail"]["error"] == "media_in_use"
     finally:
         if entry_id:
-            current = admin.get(f"{API}/admin/cms/content/{entry_id}")
-            if current.status_code == 200:
-                if current.json()["status"] != "archived":
-                    admin.post(f"{API}/admin/cms/content/{entry_id}/status", json={"action": "archive"})
-                admin.delete(f"{API}/admin/cms/content/{entry_id}")
+            _remove_cms_entry(admin, entry_id)
         admin.delete(f"{API}/admin/cms/media/{asset['id']}")
 
 

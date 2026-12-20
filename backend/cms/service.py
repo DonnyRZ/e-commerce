@@ -28,11 +28,8 @@ CONTENT_TYPES = (
     "homepage_section", "department_visual",
 )
 
-HOMEPAGE_SECTION_KEYS = (
-    "promo_bar", "hero", "categories", "new_arrivals",
-    "departments", "best_sellers", "skincare", "daily_style",
-    "curated_primary", "curated_secondary", "stories", "footer",
-)
+HOMEPAGE_SECTION_KEYS = ("categories", "best_sellers", "new_arrivals", "skincare", "daily_style")
+LEGACY_SECTION_KEYS = ("departments", "curated_primary", "curated_secondary")
 
 REVISION_ACTIONS = ("created", "saved_draft", "published", "unpublished", "archived", "restored")
 
@@ -225,7 +222,7 @@ def publish_missing_fields(content_type: str, snapshot: dict) -> list[str]:
         if not str((snapshot.get("payload") or {}).get("group") or "").strip():
             missing.append("payload.group")
     elif content_type == "homepage_section":
-        if snapshot.get("slug") not in HOMEPAGE_SECTION_KEYS:
+        if snapshot.get("slug") not in HOMEPAGE_SECTION_KEYS + LEGACY_SECTION_KEYS:
             missing.append("slug")
     elif content_type == "department_visual":
         if not snapshot.get("slug"):
@@ -236,13 +233,18 @@ def publish_missing_fields(content_type: str, snapshot: dict) -> list[str]:
     return missing
 
 
+def revision_number(entry_id):
+    """Revision zero covers legacy entries without a history row."""
+    return (
+        select(func.coalesce(func.max(CmsRevision.version_number), 0))
+        .where(CmsRevision.content_id == entry_id)
+        .scalar_subquery()
+    )
+
+
 async def add_revision(session: AsyncSession, entry: CmsContentEntry, action: str,
                        actor_id: Optional[str], snapshot_override: Optional[dict] = None) -> None:
-    current_max = await session.scalar(
-        select(func.coalesce(func.max(CmsRevision.version_number), 0)).where(
-            CmsRevision.content_id == entry.id
-        )
-    )
+    current_max = await session.scalar(select(revision_number(entry.id)))
     session.add(
         CmsRevision(
             content_type=entry.content_type,

@@ -9,6 +9,10 @@ import ImageWithFallback from "@/components/common/ImageWithFallback";
 import { Skeleton } from "@/components/ui/skeleton";
 import { inputClass } from "./adminUtils";
 
+const USAGE_NAMES = {
+  "cms-draft": "Draft CMS", cms: "CMS", "cms-revision": "Revisi CMS", order: "Pesanan",
+  inquiry: "Pending Order", "telegram-candidate": "Kandidat Telegram", "telegram-message": "Pesan Telegram",
+};
 const LOCALES = ["en", "id", "uz", "ru"];
 const fmtSize = (bytes) => (bytes > 1024 * 1024 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`);
 const cmsPath = (href) => {
@@ -55,7 +59,9 @@ function MediaEditor({ asset, onClose }) {
       onClose();
     } catch (err) {
       const d = err?.response?.data?.detail;
-      toast.error((typeof d === "object" && d?.error) || "Media gagal dihapus karena masih digunakan.");
+      const code = typeof d === "object" ? d?.error : d;
+      toast.error(code === "media_in_use" ? "Media ini masih digunakan dan tidak bisa dihapus." : "Media gagal dihapus.");
+      queryClient.invalidateQueries({ queryKey: ["cms-media"] });
     } finally {
       setBusy(false);
     }
@@ -98,12 +104,12 @@ function MediaEditor({ asset, onClose }) {
             <button onClick={save} disabled={busy} data-testid="media-save" className="min-h-11 rounded-lg bg-[#02422C] px-4 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 sm:px-6">
               Simpan detail
             </button>
-            <button onClick={remove} disabled={busy || asset.usage_count > 0} title={asset.usage_count > 0 ? "Lepaskan media dari semua konten sebelum menghapus." : "Hapus permanen"} data-testid="media-delete" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-red-200 px-3 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4">
+            <button onClick={remove} disabled={busy || asset.usage_count > 0} title={asset.usage_count > 0 ? "Media ini masih digunakan." : "Hapus permanen"} data-testid="media-delete" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-red-200 px-3 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4">
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               Hapus media
             </button>
           </div>
-          {asset.usage_count > 0 ? <p className="text-xs text-amber-800">Media ini masih digunakan. Lepaskan dari {asset.usage_count} konten terlebih dahulu.</p> : null}
+          {asset.usage_count > 0 ? <p className="text-xs text-amber-800">Media ini masih digunakan di {asset.usage_count} tempat dan tidak bisa dihapus.</p> : null}
         </div>
       </div>
     </div>
@@ -189,7 +195,7 @@ export default function CmsMediaPage() {
                 <p className="text-[10px] text-neutral-400">
                   {fmtSize(m.file_size)}{m.width ? ` · ${m.width}×${m.height}` : ""} · dipakai {m.usage_count}×
                 </p>
-                {m.usage?.length ? <div className="mt-1 flex flex-wrap gap-1">{m.usage.slice(0, 3).map((u) => <Link key={`${u.type}-${u.id}`} to={cmsPath(u.href)} className="rounded bg-[#F4F1E9] px-1.5 py-0.5 text-[9px] text-stone-600 hover:text-[#02422C]">{u.type === "cms-draft" ? "draft CMS" : u.type === "cms" ? "CMS" : u.type}</Link>)}{m.usage.length > 3 ? <span className="px-1 text-[9px] text-stone-400">+{m.usage.length - 3}</span> : null}</div> : <span className="mt-1 block text-[9px] font-medium text-amber-700">Belum digunakan</span>}
+                {m.usage?.length ? <div className="mt-1 flex flex-wrap gap-1">{m.usage.slice(0, 3).map((u) => <Link key={`${u.type}-${u.id}`} to={cmsPath(u.href)} className="rounded bg-[#F4F1E9] px-1.5 py-0.5 text-[9px] text-stone-600 hover:text-[#02422C]">{USAGE_NAMES[u.type] || u.type}</Link>)}{m.usage.length > 3 ? <span className="px-1 text-[9px] text-stone-400">+{m.usage.length - 3}</span> : null}</div> : <span className="mt-1 block text-[9px] font-medium text-amber-700">Belum digunakan</span>}
               </div>
             ))}
       </div>

@@ -42,7 +42,6 @@ from db.models import (
     TelegramConversation,
     TelegramInboxMessage,
     TelegramProductCandidate,
-    TelegramProductCandidate,
     TelegramUpdateReceipt,
     utcnow,
 )
@@ -157,11 +156,15 @@ async def _expire_old_snapshots(session: AsyncSession) -> None:
     has_order = select(Order.id).where(
         Order.telegram_conversation_id == TelegramConversation.id
     ).exists()
+    has_pending = select(TelegramProductCandidate.id).where(
+        TelegramProductCandidate.conversation_id == TelegramConversation.id,
+        TelegramProductCandidate.status == "pending_order",
+    ).exists()
     # Preserve order-linked conversation and confirmation snapshots, while
     # removing the private transcript after the same inactivity window.
     ordered_conversations = select(TelegramConversation.id).where(
         TelegramConversation.last_message_at < inactive_cutoff,
-        has_order,
+        has_order | has_pending,
     )
     await session.execute(
         delete(TelegramInboxMessage).where(
@@ -171,13 +174,14 @@ async def _expire_old_snapshots(session: AsyncSession) -> None:
     await session.execute(
         delete(TelegramProductCandidate).where(
             TelegramProductCandidate.conversation_id.in_(ordered_conversations),
-            TelegramProductCandidate.status != "ordered",
+            TelegramProductCandidate.status.not_in(("ordered", "pending_order")),
         )
     )
     await session.execute(
         delete(TelegramConversation).where(
             TelegramConversation.last_message_at < inactive_cutoff,
             ~has_order,
+            ~has_pending,
         )
     )
     await session.commit()
@@ -345,6 +349,11 @@ async def create_inquiry(
         cart_payload = await _cart_payload(session, cart)
         if not cart_payload["items"]:
             raise HTTPException(status_code=400, detail={"error": "cart_empty"})
+        if any(
+            item.get("availability") != "pre_order" or not item.get("sku")
+            for item in cart_payload["items"]
+        ):
+            raise HTTPException(status_code=409, detail={"error": "cart_item_unavailable"})
         # Empty/stale-cart submissions should not consume the per-cart quota.
         await _limit_inquiry(cart.id)
         reference = f"SC-{secrets.token_hex(16).upper()}"
@@ -491,7 +500,13 @@ async def _handle_business_message(session: AsyncSession, message: dict, update_
     if getattr(inquiry, "source", "web") != "web":
         logger.info("inquiry ignored: not_a_web_cart_reference")
         return
-    if inquiry.status == "expired" or (
+    # Older clients could submit an unavailable line with an empty SKU.
+    # Expire it without sending a misleading price or clearing the cart.
+    invalid_items = any(
+        not line.get("sku") or line.get("availability") in ("invalid", "unavailable")
+        for line in (inquiry.snapshot or {}).get("items", [])
+    )
+    if invalid_items or inquiry.status == "expired" or (
         inquiry.expires_at is not None and inquiry.expires_at <= utcnow()
     ):
         locale = inquiry.locale

@@ -1,6 +1,6 @@
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { getCmsPage } from "@/lib/api";
+import { getCmsBundle, getCmsPage } from "@/lib/api";
 import { useI18n } from "@/i18n";
 import { mediaUrl, pickCmsLocalized } from "@/lib/localize";
 import ErrorState from "@/components/common/ErrorState";
@@ -8,12 +8,13 @@ import EmptyState from "@/components/common/EmptyState";
 import ImageWithFallback from "@/components/common/ImageWithFallback";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function CmsPublicPage() {
+export default function CmsPublicPage({ story = false }) {
   const { slug } = useParams();
   const { locale, t } = useI18n();
   const query = useQuery({
-    queryKey: ["cms", "page", slug],
-    queryFn: () => getCmsPage(slug),
+    queryKey: story ? ["cms", "bundle"] : ["cms", "page", slug],
+    queryFn: story ? getCmsBundle : () => getCmsPage(slug),
+    select: story ? (bundle) => bundle.stories?.find((item) => item.slug === slug) || null : undefined,
     enabled: Boolean(slug),
     staleTime: 60_000,
   });
@@ -36,7 +37,8 @@ export default function CmsPublicPage() {
 
   const entry = query.data;
   const title = pickCmsLocalized(entry?.translations, locale) || entry?.slug || t("errors.notFound");
-  const subtitle = pickCmsLocalized(entry?.translations, locale, "subtitle");
+  const subtitle = pickCmsLocalized(entry?.translations, locale, story ? "description" : "subtitle");
+  const cta = pickCmsLocalized(entry?.translations, locale, "cta_label");
   const body = pickCmsLocalized(entry?.translations, locale, "body") ||
     pickCmsLocalized(entry?.translations, locale, "description");
   const image = mediaUrl(entry?.image_url);
@@ -53,7 +55,7 @@ export default function CmsPublicPage() {
         />
       ) : null}
       <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-        {entry.content_type === "page" ? t("brand.name") : entry.content_type}
+        {story ? pickCmsLocalized(entry.translations, locale, "eyebrow") || t("editorial.title") : t("brand.name")}
       </p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
       {subtitle ? <p className="mt-3 text-base text-muted-foreground">{subtitle}</p> : null}
@@ -62,6 +64,7 @@ export default function CmsPublicPage() {
       ) : (
         <EmptyState title={t("common.empty")} description={t("common.comingSoon")} />
       )}
+      {story && cta && entry.cta_url ? <Link className="mt-6 inline-block text-sm font-semibold underline" to={entry.cta_url}>{cta}</Link> : null}
     </article>
   );
 }

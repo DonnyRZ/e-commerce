@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { canonicalSectionKey, homepageSections } from "@/lib/homeSections";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useI18n } from "@/i18n";
@@ -22,29 +22,12 @@ function GridSkeleton({ testId }) {
   );
 }
 
-const LEGACY_SECTION_ALIASES = {
-  curated_primary: "new_arrivals",
-  curated_secondary: "best_sellers",
-};
-
 const PRODUCT_SECTION_CONFIG = {
   best_sellers: { fallbackTitle: "home.bestSellers", testId: "home-best-sellers" },
   new_arrivals: { fallbackTitle: "home.newArrivals", testId: "home-new-arrivals" },
   skincare: { fallbackTitle: "home.picks", testId: "home-skincare" },
   daily_style: { fallbackTitle: "home.recommended", testId: "home-daily-style" },
 };
-
-const HOMEPAGE_RENDER_ORDER = [
-  "categories",
-  "best_sellers",
-  "new_arrivals",
-  "skincare",
-  "daily_style",
-];
-
-function canonicalSectionKey(key) {
-  return LEGACY_SECTION_ALIASES[key] || key;
-}
 
 // Four curated sections and a hero can contain 97 products. Keep each
 // request below both API limits (60 IDs and 2,200 characters, 40 per ID).
@@ -70,8 +53,9 @@ function sectionProducts(section, fallbackProducts, featuredProducts, curatedPro
   return sourceProducts.slice(0, Math.min(Number(payload.limit) || 8, 24));
 }
 
-export default function HomePage() {
-  const { locale, t } = useI18n();
+export default function HomePage({ previewSection, previewLocale }) {
+  const { locale: storefrontLocale, t } = useI18n();
+  const locale = previewLocale || storefrontLocale;
   const catalogQuery = useQuery({ queryKey: ["catalog-tree"], queryFn: getCatalogTree, staleTime: 5 * 60 * 1000 });
   const cmsBundleQuery = useQuery({ queryKey: ["cms", "bundle"], queryFn: getCmsBundle, staleTime: 60_000 });
 
@@ -84,7 +68,7 @@ export default function HomePage() {
     image: mediaUrl(departmentVisuals[department.slug]?.image_url || department.image_url),
     name: pickLocalized(department.translations, locale) || department.slug,
   }));
-  const sections = useMemo(() => cmsBundle?.sections || [], [cmsBundle?.sections]);
+  const sections = homepageSections(cmsBundle, previewSection);
   const hero = cmsBundle?.hero;
   const heroProductId = hero?.payload?.product_id;
   const selectedProductIds = [...new Set([...sections.flatMap((section) => (
@@ -92,7 +76,7 @@ export default function HomePage() {
   )), ...(heroProductId ? [heroProductId] : [])])];
   const fallbackSorts = [...new Set(sections.flatMap((section) => {
     const canonicalKey = canonicalSectionKey(section.key);
-    const isLegacySection = PRODUCT_SECTION_CONFIG[canonicalKey] && section.key !== canonicalKey;
+    const isLegacySection = PRODUCT_SECTION_CONFIG[canonicalKey] && section.sourceKey !== canonicalKey;
     if (!isLegacySection || section.payload?.product_ids?.length) return [];
     return [section.payload?.sort === "featured" || (!section.payload?.sort && canonicalKey === "best_sellers") ? "featured" : "newest"];
   }))];
@@ -117,11 +101,7 @@ export default function HomePage() {
   const curatedProducts = productsByIdQuery.data?.items || [];
   const fallbackProducts = fallbackNewestQuery.data?.items || [];
   const featuredProducts = fallbackFeaturedQuery.data?.items || [];
-  const sectionByKey = sections.reduce((result, section) => {
-    const key = canonicalSectionKey(section.key);
-    if (!result[key] || section.key === key) result[key] = { ...section, key, sourceKey: section.key };
-    return result;
-  }, {});
+  const sectionByKey = Object.fromEntries(sections.map((item) => [item.key, item]));
   const allLoadedProducts = new Map([...fallbackProducts, ...featuredProducts, ...curatedProducts].map((product) => [product.id, product]));
   const heroProduct = allLoadedProducts.get(heroProductId);
   const heroMedia = heroProduct?.media?.[0];
@@ -135,12 +115,6 @@ export default function HomePage() {
     || (heroProduct ? `${heroProduct.brand || ""} ${pickLocalized(heroProduct.translations, locale)}`.trim() : heroTitle);
   const heroPrimary = { label: pickCmsLocalized(hero?.translations, locale, "cta_label"), to: hero?.cta_url || "/shop" };
   const heroSecondary = { label: pickCmsLocalized(hero?.translations, locale, "secondary_cta_label"), to: hero?.secondary_cta_url || "/shop" };
-  const sectionOrder = useMemo(() => {
-    const available = new Set(sections.map((section) => canonicalSectionKey(section.key)));
-    available.add("categories");
-    return HOMEPAGE_RENDER_ORDER.filter((key) => available.has(key));
-  }, [sections]);
-
   const renderProductSection = (section, fallbackTitle, testId) => {
     if (!section) return null;
     const products = sectionProducts(section, fallbackProducts, featuredProducts, curatedProducts);
@@ -149,9 +123,7 @@ export default function HomePage() {
     if (hasProductError) return <section key={testId} data-testid={testId} className="py-6"><ErrorState onRetry={() => { if (selectedProductIds.length) productsByIdQuery.refetch(); if (fallbackSorts.includes("newest")) fallbackNewestQuery.refetch(); if (fallbackSorts.includes("featured")) fallbackFeaturedQuery.refetch(); }} /></section>;
     if (productsLoading) return <section key={testId} data-testid={testId} className="py-6"><GridSkeleton testId={`${testId}-loading`} /></section>;
     if (!products.length) return null;
-    const title = section.sourceKey !== section.key
-      ? fallbackTitle
-      : pickCmsLocalized(section.translations, locale) || fallbackTitle;
+    const title = pickCmsLocalized(section.translations, locale) || fallbackTitle;
     return (
       <section key={testId} data-testid={testId} className="py-6 lg:py-8">
         <div className="mb-2 flex items-end justify-between gap-4"><h2 className="text-lg font-semibold lg:text-xl">{title}</h2><Link to="/shop" className="shrink-0 text-sm font-medium text-foreground underline-offset-4 hover:underline">{t("home.viewAll")}</Link></div>
@@ -178,10 +150,18 @@ export default function HomePage() {
   Object.entries(PRODUCT_SECTION_CONFIG).forEach(([key, config]) => {
     content[key] = renderProductSection(sectionByKey[key], t(config.fallbackTitle), config.testId);
   });
-  const renderedSections = [];
-  for (const key of sectionOrder) {
-    if (PRODUCT_SECTION_CONFIG[key]) renderedSections.push(content[key]);
-    else if (key === "categories" || key === "departments") renderedSections.push(content.categories);
+  const renderedSections = sections.map(({ key }) => content[key]);
+  if (previewSection) {
+    if (cmsFailed || catalogQuery.isError) return <ErrorState onRetry={() => { cmsBundleQuery.refetch(); catalogQuery.refetch(); }} />;
+    const previewKey = canonicalSectionKey(previewSection.slug);
+    return (
+      <div data-testid="cms-preview-homepage_section">
+        {previewSection.is_visible === false ? <p>Bagian ini disembunyikan saat diterbitkan.</p> : !content[previewKey] ? (
+          <p>Bagian ini belum tampil. Periksa ketersediaan departemen atau produk yang dipilih.</p>
+        ) : null}
+        {renderedSections}
+      </div>
+    );
   }
 
   const hasHero = hero && (heroImage || heroTitle || heroEyebrow || heroSubtitle);

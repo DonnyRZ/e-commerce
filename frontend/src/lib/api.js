@@ -367,16 +367,16 @@ export const updateCmsContent = (id, data, { publishImmediately = false } = {}) 
   api.patch(`/v1/admin/cms/content/${id}`, data, {
     params: publishImmediately ? { publish_immediately: true } : {},
   }).then((r) => r.data);
-export const deleteCmsContent = (id) =>
-  api.delete(`/v1/admin/cms/content/${id}`).then((r) => r.data);
-export const setCmsContentStatus = (id, action) =>
-  api.post(`/v1/admin/cms/content/${id}/status`, { action }).then((r) => r.data);
+export const deleteCmsContent = (id, revision) =>
+  api.delete(`/v1/admin/cms/content/${id}`, { params: { expected_revision: revision } }).then((r) => r.data);
+export const setCmsContentStatus = (id, action, revision) =>
+  api.post(`/v1/admin/cms/content/${id}/status`, { action, expected_revision: revision }).then((r) => r.data);
 export const getCmsPreviewToken = (id) =>
   api.post(`/v1/admin/cms/content/${id}/preview-token`).then((r) => r.data);
 export const getCmsRevisions = (id) =>
   api.get(`/v1/admin/cms/content/${id}/revisions`).then((r) => r.data);
-export const restoreCmsRevision = (id, revisionId) =>
-  api.post(`/v1/admin/cms/content/${id}/restore/${revisionId}`).then((r) => r.data);
+export const restoreCmsRevision = (id, revisionId, revision) =>
+  api.post(`/v1/admin/cms/content/${id}/restore/${revisionId}`, { expected_revision: revision }).then((r) => r.data);
 export const getCmsMedia = (params) =>
   api.get("/v1/admin/cms/media", { params }).then((r) => r.data);
 export const uploadCmsMedia = async (file) => {

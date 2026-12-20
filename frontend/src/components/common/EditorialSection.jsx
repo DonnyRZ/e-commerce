@@ -15,7 +15,8 @@ export default function EditorialSection({ stories, title }) {
     alt: pickCmsLocalized(s.translations, locale, "alt_text"),
     description: pickCmsLocalized(s.translations, locale, "description"),
     ctaLabel: pickCmsLocalized(s.translations, locale, "cta_label"),
-    href: s.cta_url,
+    href: pickCmsLocalized(s.translations, locale, "body") ? "/stories/" + s.slug : s.cta_url,
+    ctaUrl: s.cta_url,
   }));
 
   if (!items.length) return null;
@@ -45,8 +46,8 @@ export default function EditorialSection({ stories, title }) {
             <p className="mt-1 text-sm text-muted-foreground">
               {item.description}
             </p>
-            {item.href && item.ctaLabel ? <Link
-              to={item.href}
+            {item.ctaUrl && item.ctaLabel ? <Link
+              to={item.ctaUrl}
               data-testid={`editorial-cta-${item.slug}`}
               className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-foreground underline-offset-4 hover:underline"
             >

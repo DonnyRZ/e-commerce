@@ -18,6 +18,7 @@ from sqlalchemy.orm import selectinload
 
 from auth import csrf_protect, require_roles
 from cms import service as cms
+from cms.media_usage import media_usage
 from db.models import (
     CmsContentEntry,
     CmsContentTranslation,
@@ -27,12 +28,12 @@ from db.models import (
     Category,
     Product,
     ProductTranslation,
-    ProductVariant,
     User,
 )
 from db.session import get_session
 from media import media_item_url
 from storage import get_media_storage
+from taxonomy import active_taxonomy_ids_select
 
 router = APIRouter(prefix="/api/v1/admin/cms", tags=["admin-cms"])
 
@@ -76,7 +77,11 @@ class CmsContentIn(BaseModel):
     translations: dict[str, CmsTranslationIn] = Field(default_factory=dict)
 
 
-class CmsContentPatchIn(BaseModel):
+class RevisionIn(BaseModel):
+    expected_revision: int = Field(ge=0, strict=True)
+
+
+class CmsContentPatchIn(RevisionIn):
     internal_name: Optional[str] = Field(default=None, min_length=1, max_length=255)
     slug: Optional[str] = Field(default=None, max_length=160)
     placement: Optional[str] = Field(default=None, max_length=80)
@@ -89,7 +94,7 @@ class CmsContentPatchIn(BaseModel):
     translations: Optional[dict[str, CmsTranslationIn]] = None
 
 
-class StatusIn(BaseModel):
+class StatusIn(RevisionIn):
     action: str  # publish | unpublish | archive
 
 
@@ -120,7 +125,7 @@ def _validate_content(content_type: str, slug: str, translations: dict,
                       media_id: Optional[str], payload: Optional[dict] = None) -> None:
     if content_type not in cms.CONTENT_TYPES:
         raise HTTPException(status_code=400, detail={"error": "invalid_content_type"})
-    is_section_key = content_type == "homepage_section" and slug in cms.HOMEPAGE_SECTION_KEYS
+    is_section_key = content_type == "homepage_section" and slug in cms.HOMEPAGE_SECTION_KEYS + cms.LEGACY_SECTION_KEYS
     if slug and not is_section_key and not _SLUG.match(slug):
         raise HTTPException(status_code=400, detail={"error": "invalid_slug"})
     unknown = set(translations) - set(cms.LOCALES)
@@ -169,6 +174,15 @@ async def _ensure_unique_slug(session: AsyncSession, content_type: str, slug: st
         raise HTTPException(status_code=409, detail={"error": "duplicate_slug"})
 
 
+def _visible_product_filters():
+    return (
+        Product.status == "active",
+        Product.category_id.in_(select(Category.id).where(
+            Category.kind == "category", Category.id.in_(active_taxonomy_ids_select())
+        )),
+    )
+
+
 async def _validate_references(session: AsyncSession, content_type: str, slug: str,
                                payload: dict, media_id: Optional[str]) -> None:
     if media_id:
@@ -179,7 +193,7 @@ async def _validate_references(session: AsyncSession, content_type: str, slug: s
         )
         if not asset:
             raise HTTPException(status_code=400, detail={"error": "invalid_media"})
-    if content_type == "homepage_section" and slug and slug not in cms.HOMEPAGE_SECTION_KEYS:
+    if content_type == "homepage_section" and slug and slug not in cms.HOMEPAGE_SECTION_KEYS + cms.LEGACY_SECTION_KEYS:
         raise HTTPException(status_code=400, detail={"error": "invalid_homepage_section"})
     if content_type == "hero" or content_type == "homepage_section":
         product_ids = []
@@ -194,7 +208,7 @@ async def _validate_references(session: AsyncSession, content_type: str, slug: s
         if product_ids:
             active_count = await session.scalar(
                 select(func.count(Product.id)).where(
-                    Product.id.in_(product_ids), Product.status == "active"
+                    Product.id.in_(product_ids), *_visible_product_filters()
                 )
             )
             if int(active_count or 0) != len(set(product_ids)):
@@ -214,6 +228,8 @@ async def _validate_references(session: AsyncSession, content_type: str, slug: s
                 Category.kind == "department",
                 Category.slug == slug,
                 Category.parent_id.is_(None),
+                Category.is_active.is_(True),
+                Category.department == Category.slug,
             )
     ):
         raise HTTPException(status_code=400, detail={"error": "invalid_department"})
@@ -298,8 +314,8 @@ async def _validate_publish(session: AsyncSession, content_type: str, snapshot: 
 
 
 async def _get_entry(session: AsyncSession, entry_id: str,
-                     lock: bool = False) -> CmsContentEntry:
-    if lock:
+                     expected_revision: Optional[int] = None) -> CmsContentEntry:
+    if expected_revision is not None:
         entry = await session.scalar(
             select(CmsContentEntry)
             .where(CmsContentEntry.id == entry_id)
@@ -309,7 +325,25 @@ async def _get_entry(session: AsyncSession, entry_id: str,
         entry = await session.get(CmsContentEntry, entry_id)
     if not entry:
         raise HTTPException(status_code=404, detail="content_not_found")
+    # Read the latest committed version *after* acquiring the row lock. A
+    # concurrent editor may have committed while this transaction waited.
+    if expected_revision is not None:
+        current = await session.scalar(select(cms.revision_number(entry.id)))
+        if current != expected_revision:
+            raise HTTPException(status_code=409, detail={
+                "error": "cms_revision_conflict", "current_revision": current,
+            })
     return entry
+
+
+async def _commit_content(session: AsyncSession, entry: CmsContentEntry) -> dict:
+    # Capture the response while we still hold the write lock. Reading the
+    # version after commit could pair a newer version with our older draft.
+    await session.flush()
+    result = await cms.entry_detail(session, entry)
+    result["revision"] = await session.scalar(select(cms.revision_number(entry.id)))
+    await session.commit()
+    return result
 
 
 async def _upsert_translations(session: AsyncSession, entry_id: str, translations: dict) -> None:
@@ -357,7 +391,7 @@ async def list_content(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=100),
 ):
-    query = select(CmsContentEntry)
+    query = select(CmsContentEntry, cms.revision_number(CmsContentEntry.id))
     count_q = select(func.count(CmsContentEntry.id))
     if type:
         if type not in cms.CONTENT_TYPES:
@@ -385,8 +419,11 @@ async def list_content(
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
-    ).scalars().all()
-    items = [await cms.entry_summary(session, r) for r in rows]
+    ).all()
+    items = [
+        {**await cms.entry_summary(session, entry), "revision": revision}
+        for entry, revision in rows
+    ]
     return {"items": items, "total": int(total or 0), "page": page, "page_size": page_size}
 
 
@@ -406,7 +443,7 @@ async def list_cms_catalog_products(
     query = (
         select(Product)
         .options(selectinload(Product.translations), selectinload(Product.variants))
-        .where(Product.status == "active")
+        .where(*_visible_product_filters())
         .order_by(Product.featured.desc(), Product.created_at.desc(), Product.id.desc())
         .limit(page_size)
     )
@@ -497,6 +534,8 @@ async def create_content(
     session: AsyncSession = Depends(get_session),
     _: None = Depends(csrf_protect),
 ):
+    if payload.content_type == "homepage_section" and payload.slug and payload.slug not in cms.HOMEPAGE_SECTION_KEYS:
+        raise HTTPException(status_code=400, detail={"error": "invalid_homepage_section"})
     _validate_content(payload.content_type, payload.slug, payload.translations,
                       payload.cta_url, payload.secondary_cta_url, payload.media_id,
                       payload.payload)
@@ -535,8 +574,7 @@ async def create_content(
         await cms.audit(session, user.id, "cms.content.publish", entry.content_type, entry.id, None)
     await cms.audit(session, user.id, "cms.content.create", entry.content_type, entry.id,
                     {"name": entry.internal_name})
-    await session.commit()
-    return await cms.entry_detail(session, entry)
+    return await _commit_content(session, entry)
 
 
 @router.get("/content/{entry_id}")
@@ -545,7 +583,14 @@ async def get_content(
     user: User = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
 ):
-    return await cms.entry_detail(session, await _get_entry(session, entry_id))
+    row = (await session.execute(
+        select(CmsContentEntry, cms.revision_number(CmsContentEntry.id))
+        .where(CmsContentEntry.id == entry_id)
+    )).one_or_none()
+    if row is None:
+        raise HTTPException(status_code=404, detail="content_not_found")
+    entry, revision = row
+    return {**await cms.entry_detail(session, entry), "revision": revision}
 
 
 @router.patch("/content/{entry_id}")
@@ -557,13 +602,13 @@ async def update_content(
     session: AsyncSession = Depends(get_session),
     _: None = Depends(csrf_protect),
 ):
-    entry = await _get_entry(session, entry_id, lock=True)
+    entry = await _get_entry(session, entry_id, payload.expected_revision)
     if publish_immediately and (entry.content_type != "hero" or entry.status != "published"):
         raise HTTPException(
             status_code=409,
             detail={"error": "immediate_publish_only_for_published_hero"},
         )
-    data = payload.model_dump(exclude_unset=True)
+    data = payload.model_dump(exclude_unset=True, exclude={"expected_revision"})
     translations = data.pop("translations", None)
     if "translations" in payload.model_fields_set and translations is None:
         raise HTTPException(status_code=400, detail={"error": "invalid_translations"})
@@ -656,8 +701,7 @@ async def update_content(
     entry.updated_by = user.id
     audit_action = "cms.content.publish" if publish_immediately else "cms.content.update"
     await cms.audit(session, user.id, audit_action, entry.content_type, entry.id, None)
-    await session.commit()
-    return await cms.entry_detail(session, entry)
+    return await _commit_content(session, entry)
 
 
 @router.post("/content/{entry_id}/status")
@@ -668,7 +712,7 @@ async def change_status(
     session: AsyncSession = Depends(get_session),
     _: None = Depends(csrf_protect),
 ):
-    entry = await _get_entry(session, entry_id, lock=True)
+    entry = await _get_entry(session, entry_id, payload.expected_revision)
     target = cms.status_transition_allowed(entry.status, payload.action)
     if not target:
         raise HTTPException(
@@ -692,8 +736,7 @@ async def change_status(
     action_map = {"publish": "published", "unpublish": "unpublished", "archive": "archived"}
     await cms.add_revision(session, entry, action_map[payload.action], user.id)
     await cms.audit(session, user.id, f"cms.content.{payload.action}", entry.content_type, entry.id, None)
-    await session.commit()
-    return await cms.entry_detail(session, entry)
+    return await _commit_content(session, entry)
 
 
 @router.post("/content/{entry_id}/preview-token")
@@ -742,11 +785,12 @@ async def list_revisions(
 async def restore_revision(
     entry_id: str,
     revision_id: str,
+    payload: RevisionIn,
     user: User = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
     _: None = Depends(csrf_protect),
 ):
-    entry = await _get_entry(session, entry_id, lock=True)
+    entry = await _get_entry(session, entry_id, payload.expected_revision)
     revision = await session.scalar(
         select(CmsRevision).where(
             CmsRevision.id == revision_id, CmsRevision.content_id == entry_id
@@ -774,18 +818,18 @@ async def restore_revision(
     )
     await cms.audit(session, user.id, "cms.content.restore", entry.content_type, entry.id,
                     {"from_version": revision.version_number})
-    await session.commit()
-    return await cms.entry_detail(session, entry)
+    return await _commit_content(session, entry)
 
 
 @router.delete("/content/{entry_id}", status_code=204)
 async def delete_content(
     entry_id: str,
+    expected_revision: int = Query(ge=0),
     user: User = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
     _: None = Depends(csrf_protect),
 ):
-    entry = await _get_entry(session, entry_id, lock=True)
+    entry = await _get_entry(session, entry_id, expected_revision)
     if entry.status != "archived":
         raise HTTPException(status_code=409, detail={"error": "content_must_be_archived"})
     if entry.content_type == "footer_group":
@@ -915,13 +959,15 @@ async def upload_media(
     return await _media_payload(session, asset)
 
 
-async def _media_payload(session: AsyncSession, asset: CmsMediaAsset) -> dict:
+async def _media_payload(session: AsyncSession, asset: CmsMediaAsset,
+                         usage_items: Optional[list[dict]] = None) -> dict:
     translations = (
         await session.execute(
             select(CmsMediaTranslation).where(CmsMediaTranslation.media_id == asset.id)
         )
     ).scalars().all()
-    usage_items = await _media_usage_details(session, asset)
+    if usage_items is None:
+        usage_items = (await media_usage(session, [asset]))[asset.id]
     return {
         "id": asset.id,
         "url": await cms.media_url(session, asset),
@@ -938,100 +984,6 @@ async def _media_payload(session: AsyncSession, asset: CmsMediaAsset) -> dict:
             t.locale: {"alt_text": t.alt_text, "caption": t.caption} for t in translations
         },
     }
-
-
-def _product_media_item_matches(item: object, asset: CmsMediaAsset) -> bool:
-    if isinstance(item, dict) and item.get("media_id") == asset.id:
-        return True
-    url = media_item_url(item)
-    if not isinstance(url, str):
-        return False
-    return url.split("?", 1)[0].rstrip("/").endswith(
-        f"/api/v1/cms/media/file/{asset.storage_key}"
-    )
-
-
-async def _media_usage_count(session: AsyncSession, asset: CmsMediaAsset) -> int:
-    return len(await _media_usage_details(session, asset))
-
-
-async def _media_usage_details(session: AsyncSession, asset: CmsMediaAsset) -> list[dict]:
-    usages: list[dict] = []
-    content_rows = (
-        await session.execute(
-            select(CmsContentEntry).where(CmsContentEntry.media_id == asset.id)
-        )
-    ).scalars().all()
-    usages.extend(
-        {
-            "type": "cms",
-            "id": entry.id,
-            "label": entry.internal_name or entry.slug,
-            "href": f"/admin/cms/{entry.id}",
-        }
-        for entry in content_rows
-    )
-    staged_rows = (
-        await session.execute(
-            select(CmsContentEntry).where(CmsContentEntry.draft_snapshot.is_not(None))
-        )
-    ).scalars().all()
-    usages.extend(
-        {
-            "type": "cms-draft",
-            "id": entry.id,
-            "label": entry.internal_name or entry.slug,
-            "href": f"/admin/cms/{entry.id}",
-        }
-        for entry in staged_rows
-        if (entry.draft_snapshot or {}).get("media_id") == asset.id
-    )
-
-    category_rows = (
-        await session.execute(select(Category).where(Category.media_id == asset.id))
-    ).scalars().all()
-    usages.extend(
-        {
-            "type": category.kind,
-            "id": category.id,
-            "label": category.slug,
-            "href": "/admin/categories",
-        }
-        for category in category_rows
-    )
-
-    variant_rows = (
-        await session.execute(
-            select(ProductVariant, Product)
-            .join(Product, ProductVariant.product_id == Product.id)
-            .where(ProductVariant.media_id == asset.id)
-        )
-    ).all()
-    usages.extend(
-        {
-            "type": "variant",
-            "id": variant.id,
-            "label": f"{product.slug} · {variant.sku}",
-            "href": f"/admin/products/{product.id}",
-        }
-        for variant, product in variant_rows
-    )
-
-    product_media = (
-        await session.execute(select(Product.id, Product.slug, Product.media))
-    ).all()
-    for product_id, product_slug, media in product_media:
-        if any(_product_media_item_matches(item, asset) for item in (media or [])):
-            usages.append(
-                {
-                    "type": "product",
-                    "id": product_id,
-                    "label": product_slug,
-                    "href": f"/admin/products/{product_id}",
-                }
-            )
-    return usages
-
 
 @router.get("/media")
 async def list_media(
@@ -1055,8 +1007,9 @@ async def list_media(
             .limit(page_size)
         )
     ).scalars().all()
+    usages = await media_usage(session, rows)
     return {
-        "items": [await _media_payload(session, r) for r in rows],
+        "items": [await _media_payload(session, r, usages[r.id]) for r in rows],
         "total": int(total or 0),
         "page": page,
         "page_size": page_size,
@@ -1119,7 +1072,7 @@ async def delete_media(
     )
     if not asset:
         raise HTTPException(status_code=404, detail="media_not_found")
-    usage = await _media_usage_count(session, asset)
+    usage = len((await media_usage(session, [asset]))[asset.id])
     if usage:
         raise HTTPException(
             status_code=409,

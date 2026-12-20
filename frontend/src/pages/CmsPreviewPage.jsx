@@ -6,6 +6,7 @@ import { getCmsPreviewEntry } from "@/lib/api";
 import { mediaUrl, pickCmsLocalized } from "@/lib/localize";
 import { cmsTypeLabel } from "@/pages/admin/cmsContentSchema";
 import { Skeleton } from "@/components/ui/skeleton";
+import HomePage from "./HomePage";
 import ImageWithFallback from "@/components/common/ImageWithFallback";
 
 function PreviewLink({ href, children, className = "" }) {
@@ -53,7 +54,9 @@ function PreviewBody({ entry, locale }) {
 
   if (entry.content_type === "footer_group") return <section className="rounded-xl border border-[#E9E3D7] bg-white p-6" data-testid="cms-preview-footer-group"><h1 className="font-brand text-2xl font-semibold text-[#17392C]">{title}</h1><p className="mt-2 text-sm text-stone-500">Grup ini akan menjadi judul untuk tautan footer yang memilih slug <code className="rounded bg-stone-100 px-1.5 py-0.5">{entry.slug}</code>.</p></section>;
 
-  if (entry.content_type === "footer_text" || entry.content_type === "homepage_section") return <section className="rounded-xl border border-[#E9E3D7] bg-[#FDFBF6] p-8 text-center" data-testid={`cms-preview-${entry.content_type}`}><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8A6420]">{entry.content_type === "footer_text" ? entry.placement === "home_stories" ? "Judul bagian cerita" : "Teks promosi footer" : `Urutan beranda · ${entry.sort_order + 1}`}</p><h1 className="mt-2 font-brand text-3xl font-semibold text-[#17392C]">{title}</h1>{description ? <p className="mt-3 text-sm text-stone-600">{description}</p> : null}</section>;
+  if (entry.content_type === "homepage_section") return <HomePage previewSection={entry} previewLocale={locale} />;
+
+  if (entry.content_type === "footer_text") return <section className="rounded-xl border border-[#E9E3D7] bg-[#FDFBF6] p-8 text-center" data-testid={`cms-preview-${entry.content_type}`}><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8A6420]">{entry.placement === "home_stories" ? "Judul bagian cerita" : "Teks promosi footer"}</p><h1 className="mt-2 font-brand text-3xl font-semibold text-[#17392C]">{title}</h1>{description ? <p className="mt-3 text-sm text-stone-600">{description}</p> : null}</section>;
 
   if (entry.content_type === "department_visual") return <article className="max-w-sm overflow-hidden rounded-xl border border-[#E9E3D7] bg-white" data-testid="cms-preview-department-visual">{image ? <ImageWithFallback src={image} alt={imageAlt} className="aspect-[4/5] w-full object-cover" /> : <div className="flex aspect-[4/5] items-center justify-center bg-stone-100 text-stone-400"><ImageOff className="h-8 w-8" /></div>}<div className="p-4"><h1 className="font-semibold text-[#17392C]">{imageAlt || entry.slug}</h1><p className="mt-1 text-xs text-stone-500">Departemen: {entry.slug}</p></div></article>;
 

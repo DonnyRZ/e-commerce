@@ -14,10 +14,10 @@ import {
   Search,
   Store,
 } from "lucide-react";
+import { canonicalSectionKey, compareSections, HOME_SECTION_KEYS } from "@/lib/homeSections";
 import { getCmsContent } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  CMS_PRODUCT_SECTION_KEYS,
   cmsSectionLabel,
   cmsStatusLabel,
   cmsTypeLabel,
@@ -187,13 +187,16 @@ export function CmsHomepageWorkspace() {
       .sort((a, b) => a.sort_order - b.sort_order || a.slug.localeCompare(b.slug)),
     [entries],
   );
-  const productSections = useMemo(() => {
-    const bySlug = new Map(
-      entries
-        .filter((entry) => entry.content_type === "homepage_section" && CMS_PRODUCT_SECTION_KEYS.includes(entry.slug))
-        .map((entry) => [entry.slug, entry]),
-    );
-    return CMS_PRODUCT_SECTION_KEYS.map((key) => ({ key, entry: bySlug.get(key) }));
+  const sections = useMemo(() => {
+    const bySlug = new Map();
+    for (const item of entries.filter((entry) => entry.content_type === "homepage_section")) {
+      const key = canonicalSectionKey(item.slug);
+      if (!bySlug.has(key) || item.slug === key) bySlug.set(key, item);
+    }
+    return HOME_SECTION_KEYS.map((key) => {
+      const entry = bySlug.get(key);
+      return { key, entry, sort_order: entry?.sort_order ?? (key === "categories" ? 0 : Infinity) };
+    }).sort(compareSections);
   }, [entries]);
   const department = departmentVisuals[0];
 
@@ -219,6 +222,7 @@ export function CmsHomepageWorkspace() {
       testId="cms-homepage-workspace"
       action={
         <div className="flex flex-wrap gap-2">
+          <Link to="/cms?type=banner" className="inline-flex h-11 items-center rounded-xl border border-[#D9D0C0] bg-white px-4 text-sm font-semibold text-[#17392C]">Kelola banner</Link>
           <a href="/" target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#D9D0C0] bg-white px-4 text-sm font-semibold text-[#17392C]">
             Lihat toko
           </a>
@@ -234,7 +238,7 @@ export function CmsHomepageWorkspace() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="font-brand text-2xl font-semibold text-[#17392C]">Susunan homepage</h2>
-              <p className="mt-1 text-sm text-stone-500">Atur konten sesuai urutan tampil di halaman utama.</p>
+              <p className="mt-1 text-sm text-stone-500">Hero dan banner di atas, lalu departemen dan produk sesuai urutan. Cerita tampil terakhir.</p>
             </div>
             <span className="rounded-full bg-[#F0F5EF] px-3 py-1.5 text-xs font-semibold text-[#02422C]">6 area utama</span>
           </div>
@@ -249,21 +253,21 @@ export function CmsHomepageWorkspace() {
               createSlug="home-hero"
               testId="cms-homepage-row-hero"
             />
-            <DepartmentVisualManager entries={departmentVisuals} />
-            {productSections.map(({ key, entry }, index) => (
+            {sections.map(({ key, entry }, index) => (
               <HomepageRow
                 key={key}
                 icon={Store}
                 label={cmsSectionLabel(key)}
-                description="Daftar produk pilihan yang diatur manual dari katalog."
+                description={key === "categories" ? "Judul dan posisi daftar departemen aktif." : "Produk yang dipilih manual dari katalog."}
                 entry={entry}
                 createType="homepage_section"
                 createSlug={key}
                 number={index + 1}
-                meta={entry?.payload?.product_ids ? entry.payload.product_ids.length + " produk" : null}
+                meta={entry ? "Urutan " + entry.sort_order + " · " + entry.internal_name + (entry.is_visible === false ? " · Disembunyikan" : "") : null}
                 testId={"cms-homepage-row-" + key}
               />
             ))}
+            <DepartmentVisualManager entries={departmentVisuals} />
           </div>
 
           <div className="mt-5 rounded-xl border border-dashed border-[#D9D0C0] bg-[#FDFBF6] p-5 text-center text-sm text-stone-500">
@@ -298,7 +302,7 @@ export function CmsHomepageWorkspace() {
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-50 text-sky-800">
                   <Check className="h-4 w-4" aria-hidden="true" />
                 </div>
-                <span className="flex-1 text-sm font-semibold text-[#17392C]">Pratinjau homepage</span>
+                <span className="flex-1 text-sm font-semibold text-[#17392C]">Lihat homepage yang tayang</span>
                 <ChevronRight className="h-4 w-4 text-stone-400" aria-hidden="true" />
               </a>
             </div>
@@ -327,7 +331,7 @@ export function CmsStoriesWorkspace() {
       description="Kelola inspirasi dan panduan untuk pelanggan"
       testId="cms-stories-workspace"
       action={
-        <Link to="/cms/new" className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#02422C] px-4 text-sm font-semibold text-white">
+        <Link to="/cms/new?type=story" className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#02422C] px-4 text-sm font-semibold text-white">
           <FilePlus2 className="h-4 w-4" aria-hidden="true" />
           Buat story
         </Link>
@@ -366,45 +370,70 @@ export function CmsStoriesWorkspace() {
           {!items.length ? <div className="col-span-full rounded-2xl border border-dashed border-[#D9D0C0] bg-white p-12 text-center text-sm text-stone-500">Belum ada story yang cocok.</div> : null}
         </div>
       )}
-      <p className="rounded-xl border border-[#D6E8DF] bg-[#F7FBF8] px-5 py-4 text-sm text-[#315347]">Story yang tayang dapat muncul di homepage dan halaman Stories.</p>
+      <p className="rounded-xl border border-[#D6E8DF] bg-[#F7FBF8] px-5 py-4 text-sm text-[#315347]">Judul dan gambar membuka isi cerita di /stories/slug-cerita. Tanpa isi, keduanya menuju URL tombol yang Anda atur.</p>
     </PageFrame>
+  );
+}
+
+
+function ContentGroup({ query, type, title, description, icon: Icon }) {
+  const items = query.data?.items || [];
+  return (
+    <section data-testid={"cms-workspace-" + type} className="min-w-0 rounded-2xl border border-[#E9E3D7] bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-center gap-3">
+        <Icon className="h-5 w-5 text-[#02422C]" aria-hidden="true" />
+        <h2 className="flex-1 font-brand text-2xl font-semibold text-[#17392C]">{title}</h2>
+        <Link to={"/cms/new?type=" + type} className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-[#02422C] hover:underline">
+          <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+          Buat <span className="sr-only">{title}</span>
+        </Link>
+      </div>
+      <p className="mt-1 text-sm text-stone-500">{description}</p>
+      <div className="mt-5 space-y-3">
+        {query.isLoading ? <LoadingCards count={1} /> : query.isError ? <ErrorCard onRetry={query.refetch} /> :
+          items.length ? items.map((entry) => (
+            <Link key={entry.id} to={"/cms/" + entry.id} className="flex items-center gap-3 rounded-xl border border-[#E9E3D7] p-4 hover:bg-[#FDFBF6]">
+              <div className="min-w-0 flex-1">
+                <p className="break-words font-semibold text-[#17392C]">{entry.internal_name}</p>
+                <p className="mt-1 break-words text-xs text-stone-500">
+                  {type === "footer_text" ? entry.placement === "home_stories" ? "Judul cerita" : "Promosi footer" : entry.slug}
+                  {entry.is_visible === false ? " · Disembunyikan" : ""}
+                </p>
+              </div>
+              <StatusPill status={entry.status} />
+              <ChevronRight className="h-4 w-4 shrink-0 text-stone-400" aria-hidden="true" />
+            </Link>
+          )) : <p className="text-sm text-stone-500">Belum ada konten.</p>}
+      </div>
+    </section>
+  );
+}
+
+function CreateLink({ type, children }) {
+  return (
+    <Link to={"/cms/new?type=" + type} className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#02422C] px-4 text-sm font-semibold text-white">
+      <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+      {children}
+    </Link>
   );
 }
 
 export function CmsHelpWorkspace() {
   const faq = useContent("faq_item");
   const pages = useContent("page");
-  const loading = faq.isLoading || pages.isLoading;
-  const error = faq.isError || pages.isError;
+  const announcements = useContent("announcement");
   return (
     <PageFrame
       title="FAQ & Halaman informasi"
-      description="Kelola jawaban dan informasi yang membantu pelanggan"
+      description="Kelola jawaban dan informasi yang membantu pelanggan."
       testId="cms-help-workspace"
-      action={
-        <Link to="/cms/new" className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#02422C] px-4 text-sm font-semibold text-white">
-          <FilePlus2 className="h-4 w-4" aria-hidden="true" />
-          Buat konten
-        </Link>
-      }
+      action={<CreateLink type="faq_item">Buat FAQ</CreateLink>}
     >
-      {loading ? (
-        <LoadingCards count={4} />
-      ) : error ? (
-        <ErrorCard onRetry={() => { faq.refetch(); pages.refetch(); }} />
-      ) : (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl border border-[#E9E3D7] bg-white p-5 shadow-sm">
-            <div className="flex items-start gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-[#02422C]"><HelpCircle className="h-5 w-5" aria-hidden="true" /></div><div><h2 className="font-brand text-2xl font-semibold text-[#17392C]">FAQ</h2><p className="mt-1 text-sm text-stone-500">Pertanyaan yang sering diajukan pelanggan.</p></div></div>
-            <div className="mt-5 space-y-3">{(faq.data?.items || []).map((entry) => <Link key={entry.id} to={"/cms/" + entry.id} className="block rounded-xl border border-[#E9E3D7] p-4 transition hover:bg-[#FDFBF6]"><div className="flex items-start justify-between gap-3"><p className="font-semibold text-[#17392C]">{entry.internal_name}</p><ChevronRight className="h-4 w-4 shrink-0 text-stone-400" aria-hidden="true" /></div><div className="mt-3"><StatusPill status={entry.status} /></div></Link>)}</div>
-          </section>
-          <section className="rounded-2xl border border-[#E9E3D7] bg-white p-5 shadow-sm">
-            <div className="flex items-start gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F8F1DE] text-[#8A6420]"><FileText className="h-5 w-5" aria-hidden="true" /></div><div><h2 className="font-brand text-2xl font-semibold text-[#17392C]">Halaman informasi</h2><p className="mt-1 text-sm text-stone-500">Informasi penting untuk pelanggan.</p></div></div>
-            <div className="mt-5 space-y-3">{(pages.data?.items || []).map((entry) => <Link key={entry.id} to={"/cms/" + entry.id} className="flex items-center gap-3 rounded-xl border border-[#E9E3D7] p-4 transition hover:bg-[#FDFBF6]"><div className="min-w-0 flex-1"><p className="font-semibold text-[#17392C]">{entry.internal_name}</p><p className="mt-2 text-xs text-stone-500"><StatusPill status={entry.status} /></p></div><ChevronRight className="h-4 w-4 shrink-0 text-stone-400" aria-hidden="true" /></Link>)}</div>
-          </section>
-        </div>
-      )}
-      <p className="rounded-xl border border-[#E9E3D7] bg-[#FDFBF6] px-5 py-4 text-sm text-stone-600">Konten yang tayang dapat ditampilkan di footer, halaman bantuan, dan area informasi toko.</p>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ContentGroup query={faq} type="faq_item" title="FAQ" icon={HelpCircle} description="Pertanyaan dan jawaban di halaman FAQ." />
+        <ContentGroup query={pages} type="page" title="Halaman informasi" icon={FileText} description="Informasi yang dapat ditautkan dari menu atau footer." />
+        <ContentGroup query={announcements} type="announcement" title="Pengumuman" icon={FileText} description="Pesan singkat di bagian paling atas toko." />
+      </div>
     </PageFrame>
   );
 }
@@ -413,39 +442,20 @@ export function CmsNavigationWorkspace() {
   const nav = useContent("nav_item");
   const groups = useContent("footer_group");
   const links = useContent("footer_item");
-  const loading = nav.isLoading || groups.isLoading || links.isLoading;
-  const error = nav.isError || groups.isError || links.isError;
+  const texts = useContent("footer_text");
   return (
     <PageFrame
       title="Navigasi & Footer"
-      description="Atur menu dan tautan yang membantu pelanggan menjelajahi toko"
+      description="Atur menu, grup, tautan dan teks footer toko."
       testId="cms-navigation-workspace"
-      action={
-        <Link to="/cms/new" className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#02422C] px-4 text-sm font-semibold text-white">
-          <FilePlus2 className="h-4 w-4" aria-hidden="true" />
-          Buat konten
-        </Link>
-      }
+      action={<CreateLink type="nav_item">Buat menu</CreateLink>}
     >
-      {loading ? (
-        <LoadingCards count={4} />
-      ) : error ? (
-        <ErrorCard onRetry={() => { nav.refetch(); groups.refetch(); links.refetch(); }} />
-      ) : (
-        <>
-          <div className="grid gap-6 lg:grid-cols-2">
-            <section className="rounded-2xl border border-[#E9E3D7] bg-white p-5 shadow-sm">
-              <div className="flex items-start gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-800"><Menu className="h-5 w-5" aria-hidden="true" /></div><div><h2 className="font-brand text-2xl font-semibold text-[#17392C]">Menu utama</h2><p className="mt-1 text-sm text-stone-500">Urutkan menu yang tampil di header toko.</p></div></div>
-              <div className="mt-5 space-y-3">{(nav.data?.items || []).map((entry, index) => <Link key={entry.id} to={"/cms/" + entry.id} className="flex items-center gap-3 rounded-xl border border-[#E9E3D7] p-4 transition hover:bg-[#FDFBF6]"><span className="text-xs font-semibold text-stone-400">{index + 1}</span><div className="min-w-0 flex-1"><p className="font-semibold text-[#17392C]">{entry.internal_name}</p><p className="mt-1 text-xs text-stone-500">Navigasi toko</p></div><StatusPill status={entry.status} /><ChevronRight className="h-4 w-4 shrink-0 text-stone-400" aria-hidden="true" /></Link>)}</div>
-            </section>
-            <section className="rounded-2xl border border-[#E9E3D7] bg-white p-5 shadow-sm">
-              <div className="flex items-start gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F8F1DE] text-[#8A6420]"><FileText className="h-5 w-5" aria-hidden="true" /></div><div><h2 className="font-brand text-2xl font-semibold text-[#17392C]">Footer</h2><p className="mt-1 text-sm text-stone-500">Kelompokkan tautan di bagian bawah toko.</p></div></div>
-              <div className="mt-5 space-y-3">{(groups.data?.items || []).map((entry) => <Link key={entry.id} to={"/cms/" + entry.id} className="flex items-center gap-3 rounded-xl border border-[#E9E3D7] p-4 transition hover:bg-[#FDFBF6]"><div className="min-w-0 flex-1"><p className="font-semibold text-[#17392C]">{entry.internal_name}</p><p className="mt-1 text-xs text-stone-500">Tautan footer</p></div><StatusPill status={entry.status} /><ChevronRight className="h-4 w-4 shrink-0 text-stone-400" aria-hidden="true" /></Link>)}</div>
-            </section>
-          </div>
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">Tautan yang disembunyikan tidak tampil di storefront, tetapi tetap tersimpan.</div>
-        </>
-      )}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ContentGroup query={nav} type="nav_item" title="Navigasi sekunder" icon={Menu} description="Tautan di bawah menu utama toko." />
+        <ContentGroup query={groups} type="footer_group" title="Grup footer" icon={FileText} description="Terbitkan grup sebelum menayangkan tautannya." />
+        <ContentGroup query={links} type="footer_item" title="Tautan footer" icon={Menu} description="Setiap tautan tampil di grup yang dipilih." />
+        <ContentGroup query={texts} type="footer_text" title="Teks footer & homepage" icon={FileText} description="Teks promosi di footer atau judul bagian cerita di homepage." />
+      </div>
     </PageFrame>
   );
 }

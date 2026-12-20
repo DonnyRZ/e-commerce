@@ -66,7 +66,9 @@ function errorMessage(error) {
     conversation_archived: "Buka arsip chat ini sebelum mengirim pesan.",
     only_confirmed_candidates_can_be_added_to_pending_orders: "Pilih produk yang sudah dikonfirmasi customer.",
     pending_order_creation_conflict: "Permintaan tidak dapat dimasukkan. Muat ulang chat lalu coba lagi.",
-    catalog_item_unavailable: "Produk atau variannya sudah tidak aktif.",
+    catalog_item_unavailable: "Produk, varian, atau kategorinya sudah tidak aktif.",
+    inquiry_item_changed: "SKU atau opsi produk sudah berubah. Kirim konfirmasi baru ke customer.",
+    inquiry_quantity_limit: "Maksimal 99 unit per SKU. Pisahkan permintaan ini.",
     mixed_currency_order_unsupported: "Produk dengan mata uang berbeda tidak bisa digabung dalam satu Pending Order.",
     candidate_delivery_unknown: "Telegram belum memberi kepastian apakah konfirmasi terkirim. Jangan kirim ulang dulu.",
   };
@@ -223,7 +225,7 @@ function ProductWorkspace({ conversation, detail, onInvalidate, onPendingOrderAd
   const [selectedCandidates, setSelectedCandidates] = useState([]);
   const [sending, setSending] = useState(false);
   const [addingPendingOrder, setAddingPendingOrder] = useState(false);
-  const pendingOrderIdempotencyKey = useRef(null);
+  const pendingOrderAttempt = useRef(null);
   const selectedCandidatesInitialized = useRef(false);
   const previousConfirmedCandidates = useRef([]);
   const { data, isFetching } = useQuery({
@@ -277,11 +279,14 @@ function ProductWorkspace({ conversation, detail, onInvalidate, onPendingOrderAd
     if (!selectedCandidates.length || addingPendingOrder) return;
     setAddingPendingOrder(true);
     try {
-      pendingOrderIdempotencyKey.current ||= `inbox-${crypto.randomUUID()}`;
+      const signature = JSON.stringify([conversation.id, ...[...selectedCandidates].sort()]);
+      if (pendingOrderAttempt.current?.signature !== signature) {
+        pendingOrderAttempt.current = { signature, key: `inbox-${crypto.randomUUID()}` };
+      }
       const result = await addAdminTelegramCandidatesToPendingOrders(
         conversation.id,
         { candidate_ids: selectedCandidates },
-        pendingOrderIdempotencyKey.current,
+        pendingOrderAttempt.current.key,
       );
       toast.success("Permintaan masuk ke Pending Order. Lengkapi data customer di halaman Orders.");
       onPendingOrderAdded(result);

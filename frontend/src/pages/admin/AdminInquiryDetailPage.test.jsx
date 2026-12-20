@@ -1,7 +1,9 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import AdminInquiryDetailPage from "./AdminInquiryDetailPage";
+import { createAdminOrderFromInquiry } from "@/lib/api";
 
+let mockMutation;
 const mockNavigate = jest.fn();
 const mockInquiry = {
   reference: "SC-INQUIRY-1",
@@ -15,7 +17,10 @@ const mockInquiry = {
 
 jest.mock("@tanstack/react-query", () => ({
   useQuery: () => ({ data: mockInquiry, isLoading: false }),
-  useMutation: () => ({ mutate: jest.fn(), isPending: false }),
+  useMutation: (config) => {
+    mockMutation = config;
+    return { mutate: jest.fn(), isPending: false };
+  },
 }));
 jest.mock("react-router-dom", () => ({
   Link: ({ children, to }) => <a href={to}>{children}</a>,
@@ -56,4 +61,22 @@ test("inquiry uses the shared six-stage progress and shows the live payment summ
   expect(container.querySelectorAll('[data-testid="inquiry-order-form"] input[required]')).toHaveLength(4);
   expect(container.querySelector('[data-testid="inquiry-order-summary"]').textContent).toContain("100,000");
   expect(container.querySelector('[data-testid="create-order-from-inquiry"]').textContent).toContain("Buat order & kirim pilihan bank");
+});
+
+test("changed prices require a fresh acknowledgement on each server conflict", async () => {
+  await act(async () => root.render(<AdminInquiryDetailPage />));
+  const priceChange = (price) => act(async () => mockMutation.onError({
+    response: { data: { detail: { error: "inquiry_price_changed", prices: { "SKU-1": price } } } },
+  }));
+  const submit = container.querySelector('[data-testid="create-order-from-inquiry"]');
+  await priceChange(120000);
+  expect(submit.disabled).toBe(true);
+  expect(container.querySelector("del").textContent).toContain("100,000");
+  expect(container.querySelector('[role="alert"]').textContent).toContain("120,000");
+  await act(async () => container.querySelector('input[type="checkbox"]').click());
+  expect(submit.disabled).toBe(false);
+  await mockMutation.mutationFn();
+  expect(createAdminOrderFromInquiry.mock.calls[0][1].confirmed_prices).toEqual({ "SKU-1": 120000 });
+  await priceChange(140000);
+  expect(submit.disabled).toBe(true);
 });

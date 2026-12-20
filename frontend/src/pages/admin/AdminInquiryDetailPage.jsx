@@ -13,6 +13,8 @@ const fieldClass = "h-11 w-full border border-neutral-300 bg-white px-3 text-sm 
 
 export default function AdminInquiryDetailPage() {
   const { reference } = useParams();
+  const [review, setReview] = useState(null);
+  const prices = review?.reference === reference ? review.prices : null;
   const navigate = useNavigate();
   const [form, setForm] = useState({ recipient: "", phone: "", email: "", address: "", city: "", shippingAmount: "0" });
   const { data: inquiry, isLoading } = useQuery({
@@ -27,6 +29,7 @@ export default function AdminInquiryDetailPage() {
 
   const mutation = useMutation({
     mutationFn: () => createAdminOrderFromInquiry(reference, {
+      confirmed_prices: prices && review.accepted ? prices : undefined,
       guest_email: form.email || undefined,
       shipping_method: "manual",
       shipping_amount: Number(form.shippingAmount) || 0,
@@ -42,7 +45,22 @@ export default function AdminInquiryDetailPage() {
       toast.success("Order dibuat. Pilihan bank sedang dikirim ke Telegram.");
       navigate(`/orders/${order.order_number}`, { replace: true });
     },
-    onError: (error) => toast.error(error?.response?.data?.detail?.error || "Order gagal dibuat."),
+    onError: (error) => {
+      const detail = error?.response?.data?.detail;
+      if (detail?.error === "inquiry_price_changed") {
+        setReview({ reference, prices: detail.prices, accepted: false });
+        toast.error("Harga berubah. Periksa ringkasan dan konfirmasi ulang dengan customer.");
+        return;
+      }
+      const messages = {
+        inquiry_item_changed: "Produk atau varian berubah. Minta konfirmasi baru dari customer.",
+        inquiry_quantity_limit: "Jumlah melebihi 99 unit per SKU. Pisahkan permintaan di Inbox.",
+        catalog_item_missing: "SKU sudah tidak ditemukan. Minta konfirmasi produk baru.",
+        catalog_item_unavailable: "Produk, varian, atau kategorinya sudah tidak tersedia.",
+        pending_order_candidate_unavailable: "Konfirmasi produk tidak lagi valid. Periksa Inbox Telegram.",
+      };
+      toast.error(messages[detail?.error] || detail?.error || "Order gagal dibuat.");
+    },
   });
 
   const update = (key, value) => setForm((current) => ({ ...current, [key]: value }));
@@ -59,7 +77,9 @@ export default function AdminInquiryDetailPage() {
   }
 
   const items = inquiry.snapshot?.items || [];
-  const subtotal = Number(inquiry.subtotal) || 0;
+  const subtotal = prices
+    ? items.reduce((sum, item) => sum + prices[item.sku] * item.quantity, 0)
+    : Number(inquiry.subtotal) || 0;
   const unitCount = countOrderItemUnits(items);
   const shippingAmount = Number(form.shippingAmount) || 0;
   const grandTotal = subtotal + shippingAmount;
@@ -82,6 +102,7 @@ export default function AdminInquiryDetailPage() {
         data-testid="inquiry-order-form"
         onSubmit={(event) => {
           event.preventDefault();
+          if (prices && !review.accepted) return;
           if (![form.recipient, form.phone, form.address, form.city].every((value) => value.trim())) {
             toast.error("Lengkapi nama, nomor telepon, alamat, dan kota penerima.");
             return;
@@ -96,14 +117,14 @@ export default function AdminInquiryDetailPage() {
               <p className="mt-1 text-xs text-neutral-500">{reference} · {fmtDate(inquiry.created_at)}</p>
             </div>
             <div className="divide-y divide-neutral-100">
-              {items.map((item) => (
-                <div key={item.sku} className="flex items-center justify-between gap-4 px-5 py-4">
+              {items.map((item, index) => (
+                <div key={index} className="flex items-center justify-between gap-4 px-5 py-4">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-neutral-900">{item.name}</p>
                     {formatOrderItemOptions(item) ? <p className="mt-1 text-sm font-semibold text-[#02422C]" data-testid={`inquiry-item-options-${item.sku}`}>{formatOrderItemOptions(item)}</p> : null}
-                    <p className="mt-1 text-xs text-neutral-500">SKU: {item.sku} · Jumlah: {item.quantity} unit · {fmtMoney(item.unit_price, inquiry.currency)} / unit</p>
+                    <p className="mt-1 break-words text-xs text-neutral-500">SKU: {item.sku} · Jumlah: {item.quantity} unit · {prices && prices[item.sku] !== item.unit_price && <del>{fmtMoney(item.unit_price, inquiry.currency)} </del>}{fmtMoney(prices?.[item.sku] ?? item.unit_price, inquiry.currency)} / unit</p>
                   </div>
-                  <span className="shrink-0 text-sm font-semibold text-[#02422C]">{fmtMoney(item.line_total ?? item.unit_price ?? 0, inquiry.currency)}</span>
+                  <span className="shrink-0 text-sm font-semibold text-[#02422C]">{fmtMoney(prices ? prices[item.sku] * item.quantity : item.line_total ?? item.unit_price ?? 0, inquiry.currency)}</span>
                 </div>
               ))}
             </div>
@@ -119,7 +140,17 @@ export default function AdminInquiryDetailPage() {
               <div className="flex justify-between gap-3"><span className="text-neutral-600">Ongkir</span><span>{fmtMoney(shippingAmount, inquiry.currency)}</span></div>
               <div className="flex justify-between gap-3 border-t border-[#CD9B3A]/30 pt-3 font-semibold"><span>Total transfer</span><span className="text-[#02422C]">{fmtMoney(grandTotal, inquiry.currency)}</span></div>
             </div>
-            <p className="mt-4 text-xs leading-5 text-neutral-600">Customer membayar satu kali. Stok belum dikurangi; order diteruskan ke supplier setelah admin mengonfirmasi pembayaran.</p>
+            {prices && (
+              <div role="alert" className="mt-4 rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+                <p className="font-semibold">Harga katalog berubah</p>
+                <p>Subtotal awal {fmtMoney(inquiry.subtotal, inquiry.currency)}. Subtotal baru {fmtMoney(subtotal, inquiry.currency)}.</p>
+                <label className="mt-3 flex items-start gap-2">
+                  <input type="checkbox" className="mt-1" checked={review.accepted} onChange={(event) => setReview({ ...review, accepted: event.target.checked })} />
+                  Customer sudah menyetujui harga baru.
+                </label>
+              </div>
+            )}
+            <p className="mt-4 text-xs leading-5 text-neutral-600">Customer membayar satu kali. Stok belum dikurangi. Order diteruskan ke supplier setelah admin mengonfirmasi pembayaran.</p>
           </aside>
         </div>
 
@@ -140,7 +171,7 @@ export default function AdminInquiryDetailPage() {
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-neutral-200 bg-white p-4">
           <Link to="/orders?stage=inquiry" className="inline-flex h-10 items-center gap-2 border border-neutral-300 px-4 text-sm font-semibold text-neutral-700">Kembali</Link>
-          <button type="submit" disabled={mutation.isPending || items.length === 0} className="inline-flex h-10 items-center gap-2 bg-[#02422C] px-5 text-sm font-semibold text-white hover:bg-[#145A46] disabled:cursor-not-allowed disabled:opacity-50" data-testid="create-order-from-inquiry">
+          <button type="submit" disabled={mutation.isPending || items.length === 0 || Boolean(prices && !review.accepted)} className="inline-flex h-10 items-center gap-2 bg-[#02422C] px-5 text-sm font-semibold text-white hover:bg-[#145A46] disabled:cursor-not-allowed disabled:opacity-50" data-testid="create-order-from-inquiry">
             {mutation.isPending ? "Membuat order…" : "Buat order & kirim pilihan bank"}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>

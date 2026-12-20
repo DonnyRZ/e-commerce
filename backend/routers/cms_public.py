@@ -37,10 +37,19 @@ async def _published(session: AsyncSession, content_type: str) -> list:
 @router.get("/public/bundle")
 async def public_bundle(session: AsyncSession = Depends(get_session)):
     sections = await _published(session, "homepage_section")
+    hidden_sections = (await session.scalars(
+        select(CmsContentEntry.slug).where(
+            CmsContentEntry.content_type == "homepage_section",
+            CmsContentEntry.status == "published",
+            CmsContentEntry.is_visible.is_(False),
+            CmsContentEntry.slug.in_(cms.HOMEPAGE_SECTION_KEYS + cms.LEGACY_SECTION_KEYS),
+        ).order_by(CmsContentEntry.slug)
+    )).all()
     heroes = await _published(session, "hero")
     announcements = await _published(session, "announcement")
     footer_texts = await _published(session, "footer_text")
     return {
+        "hidden_sections": hidden_sections,
         "sections": [
             {
                 "id": s["id"],
@@ -160,6 +169,7 @@ async def preview_entry(
         raise HTTPException(status_code=404, detail="preview_not_found")
     result = await cms.public_entry(session, entry, use_working_copy=True)
     result["internal_name"] = (entry.draft_snapshot or {}).get("internal_name", entry.internal_name)
+    result["is_visible"] = (entry.draft_snapshot or {}).get("is_visible", entry.is_visible)
     return result
 
 

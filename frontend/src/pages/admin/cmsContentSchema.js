@@ -1,3 +1,5 @@
+import { HOME_SECTION_KEYS, PRODUCT_SECTION_KEYS } from "@/lib/homeSections";
+
 export const CMS_LOCALES = ["en", "id", "uz", "ru"];
 
 export const CMS_CONTENT_TYPES = [
@@ -15,20 +17,11 @@ export const CMS_CONTENT_TYPES = [
   { value: "department_visual", label: "Visual departemen" },
 ];
 
-export const CMS_PRODUCT_SECTION_KEYS = [
-  "best_sellers",
-  "new_arrivals",
-  "skincare",
-  "daily_style",
-];
+export const CMS_PRODUCT_SECTION_KEYS = PRODUCT_SECTION_KEYS;
 
-export const CMS_LEGACY_SECTION_KEYS = ["curated_primary", "curated_secondary"];
+export const CMS_LEGACY_SECTION_KEYS = ["curated_primary", "curated_secondary", "departments"];
 
-export const CMS_SECTION_KEYS = [
-  "promo_bar", "hero", "categories", "departments",
-  ...CMS_PRODUCT_SECTION_KEYS,
-  "stories", "footer",
-];
+export const CMS_SECTION_KEYS = HOME_SECTION_KEYS;
 
 export const CMS_VALID_SECTION_KEYS = [
   ...CMS_SECTION_KEYS,
@@ -39,7 +32,7 @@ export const CMS_SECTION_LABELS = {
   promo_bar: "Bar pengumuman",
   hero: "Hero utama",
   categories: "Department",
-  departments: "Department",
+  departments: "Department (lama)",
   best_sellers: "Terlaris",
   new_arrivals: "Koleksi Terbaru",
   skincare: "Koleksi Pilihan",
@@ -51,16 +44,16 @@ export const CMS_SECTION_LABELS = {
 };
 
 export const CMS_TRANSLATION_FIELDS = {
-  hero: ["eyebrow", "title", "subtitle", "description", "cta_label", "secondary_cta_label", "alt_text"],
+  hero: ["eyebrow", "title", "subtitle", "cta_label", "secondary_cta_label", "alt_text"],
   announcement: ["title"],
-  banner: ["eyebrow", "title", "subtitle", "description", "cta_label", "alt_text"],
+  banner: ["eyebrow", "title", "description", "cta_label", "alt_text"],
   story: ["eyebrow", "title", "description", "body", "cta_label", "alt_text"],
   page: ["title", "subtitle", "description", "body"],
   faq_item: ["title", "body"],
   nav_item: ["title"],
   footer_group: ["title"],
   footer_item: ["title"],
-  footer_text: ["title", "description"],
+  footer_text: ["title"],
   homepage_section: ["title"],
   department_visual: ["alt_text"],
 };

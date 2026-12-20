@@ -560,10 +560,12 @@ class TelegramInboxPendingConversionTests(unittest.IsolatedAsyncioTestCase):
             status="active",
             base_price=100,
             slug="product-one",
+            is_demo=False, currency="UZS", category_id="category-1",
             seller_id="seller-1",
         )
         candidate = SimpleNamespace(
             id="candidate-1",
+            product_id=product.id, variant_id=variant.id, sku=variant.sku, quantity=1, option_values={},
             conversation_id="conversation-1",
             status="pending_order",
             order_id=None,
@@ -577,8 +579,8 @@ class TelegramInboxPendingConversionTests(unittest.IsolatedAsyncioTestCase):
 
         session = SimpleNamespace(
             scalar=AsyncMock(return_value=inquiry),
-            execute=AsyncMock(side_effect=[FakeResult([variant]), FakeResult([candidate])]),
-            get=AsyncMock(return_value=product),
+            execute=AsyncMock(side_effect=[FakeResult([candidate]), FakeResult([product]), FakeResult([variant])]),
+            get=AsyncMock(return_value=SimpleNamespace(kind="category")),
             add=add,
             flush=AsyncMock(),
             commit=AsyncMock(),
@@ -597,6 +599,7 @@ class TelegramInboxPendingConversionTests(unittest.IsolatedAsyncioTestCase):
         expected = {"order_number": "MC-ORDER-1", "status": "pending_payment"}
 
         with (
+            patch("routers.manual_orders.active_taxonomy_chain", AsyncMock(return_value=True)),
             patch("routers.manual_orders._queue_payment_prompt") as queue_prompt,
             patch("routers.manual_orders.audit", new_callable=AsyncMock),
             patch("routers.manual_orders._admin_order_payload", new_callable=AsyncMock, return_value=expected),

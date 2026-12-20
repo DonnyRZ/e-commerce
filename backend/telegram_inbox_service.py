@@ -488,7 +488,7 @@ async def capture_deleted_messages(session: AsyncSession, update: dict) -> None:
     await session.commit()
 
 
-def candidate_copy(locale: str, product_name: str, sku: str, quantity: int) -> str:
+def candidate_copy(locale: str, product_name: str, sku: str, quantity: int, options: str = "") -> str:
     labels = {
         "id": ("Apakah ini produk yang Anda maksud?", "SKU", "Jumlah"),
         "en": ("Is this the product you mean?", "SKU", "Quantity"),
@@ -498,7 +498,8 @@ def candidate_copy(locale: str, product_name: str, sku: str, quantity: int) -> s
     question, sku_label, quantity_label = labels.get(
         normalized_telegram_locale(locale), labels["uz"]
     )
-    return f"{product_name}\n{sku_label}: {sku}\n{quantity_label}: {quantity}\n\n{question}"
+    selection = f"\n{options}" if options else ""
+    return f"{product_name}{selection}\n{sku_label}: {sku}\n{quantity_label}: {quantity}\n\n{question}"
 
 
 def candidate_keyboard(token: str, locale: str) -> dict:

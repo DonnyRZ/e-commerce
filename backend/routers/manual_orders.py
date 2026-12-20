@@ -46,7 +46,10 @@ from config import (
     SUPPLIER_TO_ADMIN_TRANSIT_DAYS,
     TELEGRAM_BOT_TOKEN,
 )
+from pending_items import catalog_price, merge_items, validate_identity, verify_prices
+from taxonomy import active_taxonomy_chain
 from db.models import (
+    Category,
     ManualPaymentEvidence,
     CmsAuditLog,
     InventoryReservation,
@@ -181,6 +184,7 @@ PUBLIC_ORDER_STAGES = {
 
 
 class ManualOrderCreateIn(BaseModel):
+    confirmed_prices: Optional[dict[str, int]] = None
     guest_email: Optional[str] = Field(default=None, max_length=255)
     shipping_address: dict[str, Any] = Field(default_factory=dict)
     shipping_method: str = Field(default="manual", min_length=1, max_length=80)
@@ -1083,6 +1087,13 @@ async def get_telegram_inquiry(
     )
     snapshot = inquiry.snapshot or {}
     items = snapshot.get("items") or []
+    try:
+        items = merge_items(items)
+        snapshot = {**snapshot, "items": items}
+    except HTTPException:
+        # Keep incompatible legacy lines visible for review. Conversion
+        # still rejects them before creating a payment.
+        pass
     return {
         "reference": inquiry.reference,
         "source": inquiry.source,
@@ -1454,81 +1465,72 @@ async def create_manual_order(
                 raise _error(409, "idempotency_key_conflict")
             return await _admin_order_payload(session, existing)
 
-    skus = [str(item.get("sku") or "") for item in snapshot_items]
-    if any(not sku for sku in skus) or len(set(skus)) != len(skus):
-        raise _error(409, "inquiry_item_invalid")
-    variants = {
-        row.sku: row
-        for row in (
-            await session.execute(
-                select(ProductVariant).where(ProductVariant.sku.in_(skus))
-            )
+    snapshot_items = merge_items(snapshot_items)
+    skus = [item["sku"] for item in snapshot_items]
+    candidate_ids = []
+    candidates_by_id = {}
+    if inquiry_source == "telegram_inbox":
+        candidate_ids = [key for item in snapshot_items for key in item.get("_candidate_ids", [])]
+        if (not candidate_ids or len(set(candidate_ids)) != len(candidate_ids)
+                or set(candidate_ids) != set(snapshot.get("_candidate_ids", candidate_ids))):
+            raise _error(409, "pending_order_candidate_unavailable")
+        candidate_query = select(TelegramProductCandidate).where(
+            TelegramProductCandidate.id.in_(candidate_ids),
+            TelegramProductCandidate.status == "pending_order",
+            TelegramProductCandidate.order_id.is_(None),
         )
-        .scalars()
-        .all()
+        if getattr(inquiry, "conversation_id", None):
+            candidate_query = candidate_query.where(
+                TelegramProductCandidate.conversation_id == inquiry.conversation_id
+            )
+        candidates = (
+            await session.execute(candidate_query.with_for_update())
+        ).scalars().all()
+        if len(candidates) != len(set(candidate_ids)):
+            raise _error(409, "pending_order_candidate_unavailable")
+        candidates_by_id = {candidate.id: candidate for candidate in candidates}
+
+    # Lock in the same order as the catalog editor. Recheck the SKU after
+    # locking and also require the original variant identity below.
+    product_ids = select(ProductVariant.product_id).where(ProductVariant.sku.in_(skus))
+    products = {
+        row.id: row for row in (await session.execute(
+            select(Product).where(Product.id.in_(product_ids)).order_by(Product.id).with_for_update()
+        )).scalars().all()
+    }
+    variants = {
+        row.sku: row for row in (await session.execute(
+            select(ProductVariant).where(ProductVariant.sku.in_(skus))
+            .order_by(ProductVariant.id).with_for_update()
+        )).scalars().all()
     }
     if len(variants) != len(skus):
         raise _error(409, "catalog_item_missing")
 
-    candidate_ids = []
-    candidates_by_id = {}
-    if inquiry_source == "telegram_inbox":
-        candidate_ids = snapshot.get("_candidate_ids") or [
-            item.get("_candidate_id") for item in snapshot_items
-            if isinstance(item, dict) and item.get("_candidate_id")
-        ]
-        if candidate_ids:
-            candidate_query = select(TelegramProductCandidate).where(
-                TelegramProductCandidate.id.in_(candidate_ids),
-                TelegramProductCandidate.status == "pending_order",
-                TelegramProductCandidate.order_id.is_(None),
-            )
-            if getattr(inquiry, "conversation_id", None):
-                candidate_query = candidate_query.where(
-                    TelegramProductCandidate.conversation_id == inquiry.conversation_id
-                )
-            candidates = (
-                await session.execute(candidate_query.with_for_update())
-            ).scalars().all()
-            if getattr(inquiry, "conversation_id", None) and len(candidates) != len(set(candidate_ids)):
-                raise _error(409, "pending_order_candidate_unavailable")
-            candidates_by_id = {candidate.id: candidate for candidate in candidates}
-
     subtotal = 0
     order_lines = []
+    prices = {}
     for raw in snapshot_items:
-        quantity = raw.get("quantity")
-        if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity < 1:
-            raise _error(409, "invalid_quantity")
-        variant = variants[str(raw["sku"])]
-        product = await session.get(Product, variant.product_id)
-        if not product or not variant.is_active or product.status != "active":
+        quantity = raw["quantity"]
+        variant = variants[raw["sku"]]
+        product = products.get(variant.product_id)
+        category = await session.get(Category, product.category_id, with_for_update=True) if product else None
+        if (
+            not product or not variant.is_active or product.status != "active" or product.is_demo
+            or product.currency != snapshot.get("currency")
+            or not category or category.kind != "category"
+            or not await active_taxonomy_chain(session, category, lock=True)
+        ):
             raise _error(409, "catalog_item_unavailable", sku=variant.sku)
-        unit_price = (
-            variant.sale_price_override
-            if variant.sale_price_override is not None
-            else (
-                variant.price_override
-                if variant.price_override is not None
-                else product.base_price
-            )
+        option_values = validate_identity(
+            raw, variant, candidates_by_id if inquiry_source == "telegram_inbox" else None
         )
-        line_total = int(unit_price) * quantity
+        unit_price = catalog_price(product, variant)
+        prices[variant.sku] = unit_price
+        line_total = unit_price * quantity
         subtotal += line_total
-        candidate = candidates_by_id.get(raw.get("_candidate_id"))
-        if isinstance(raw.get("option_values"), dict):
-            option_values = raw["option_values"]
-        elif candidate and isinstance(getattr(candidate, "option_values", None), dict):
-            # Older Inbox inquiries only stored a text label in their snapshot.
-            # The candidate retains the exact options previously confirmed.
-            option_values = getattr(candidate, "option_values", None) or {}
-        elif isinstance(raw.get("variant"), str):
-            # Preserve legacy web inquiry variants even if the live catalog has
-            # since been edited. The original string cannot safely be parsed.
-            option_values = {"Variant": raw["variant"]} if raw["variant"].strip() else {}
-        else:
-            option_values = variant.option_values or {}
         order_lines.append((raw, product, variant, unit_price, line_total, quantity, option_values))
+    verify_prices(snapshot_items, prices, payload.confirmed_prices)
 
     order_number = f"AK-{uuid.uuid4().hex[:10].upper()}"
     linked_user = await session.get(User, inquiry.user_id) if inquiry.user_id else None

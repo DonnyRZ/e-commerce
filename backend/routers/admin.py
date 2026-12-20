@@ -45,6 +45,7 @@ from db.models import (
     ProductVariant,
     SellerOrderFulfillment,
     TelegramCartInquiry,
+    TelegramProductCandidate,
     User,
     WishlistItem,
 )
@@ -143,6 +144,28 @@ async def _normalize_product_media(session: AsyncSession, media: list[dict]) -> 
     return normalized
 
 
+async def _pending_references(session, product_id=None, variant_id=None):
+    candidate = TelegramProductCandidate
+    inquiry = TelegramCartInquiry
+    match = candidate.variant_id == variant_id if variant_id else candidate.product_id == product_id
+    identity = {"_cart_variant_id": variant_id} if variant_id else {"_cart_product_id": product_id}
+    return {
+        "telegram_candidates": await session.scalar(
+            select(func.count(candidate.id)).where(
+                match, candidate.order_id.is_(None),
+                candidate.status.in_(("pending", "send_unknown", "confirmed", "pending_order")),
+            )
+        ),
+        "web_inquiries": await session.scalar(
+            select(func.count(inquiry.id)).where(
+                inquiry.source == "web", inquiry.order_id.is_(None),
+                inquiry.status != "expired", or_(inquiry.expires_at.is_(None), inquiry.expires_at > _now()),
+                inquiry.snapshot.contains({"items": [identity]}),
+            )
+        ),
+    }
+
+
 async def _catalog_delete_references(
     session: AsyncSession,
     product_id: str,
@@ -194,6 +217,7 @@ async def _catalog_delete_references(
             or 0
         ),
         "reservations": int(reservations or 0),
+        **await _pending_references(session, product_id=product_id),
     }
 
 
@@ -1327,6 +1351,7 @@ async def admin_delete_variant(
             or 0
         ),
         "wishlist_items": 0,
+        **await _pending_references(session, variant_id=variant.id),
         "reservations": int(
             await session.scalar(
                 select(func.count(InventoryReservation.id)).where(

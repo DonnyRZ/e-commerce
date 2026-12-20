@@ -14,9 +14,9 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 
-from db.models import Category, CmsContentEntry, CmsMediaAsset, Product, ProductVariant
+from cms.media_usage import media_usage
+from db.models import CmsMediaAsset
 from db.session import SessionLocal
-from media import media_item_url
 from storage import get_media_storage
 
 logger = logging.getLogger("jobs.cleanup_orphan_media")
@@ -26,70 +26,33 @@ async def cleanup(*, older_than_days: int = 7, dry_run: bool = False) -> int:
     cutoff = datetime.now(timezone.utc) - timedelta(days=older_than_days)
     storage = get_media_storage()
     async with SessionLocal() as session:
-        assets = (
-            await session.execute(
-                select(CmsMediaAsset).where(
-                    CmsMediaAsset.is_archived.is_(False), CmsMediaAsset.created_at < cutoff
-                )
-            )
-        ).scalars().all()
-        content_refs = set(
-            (
-                await session.execute(
-                    select(CmsContentEntry.media_id).where(CmsContentEntry.media_id.is_not(None))
-                )
-            ).scalars().all()
-        )
-        category_refs = set(
-            (
-                await session.execute(
-                    select(Category.media_id).where(Category.media_id.is_not(None))
-                )
-            ).scalars().all()
-        )
-        variant_refs = set(
-            (
-                await session.execute(
-                    select(ProductVariant.media_id).where(ProductVariant.media_id.is_not(None))
-                )
-            ).scalars().all()
-        )
-        product_media = (await session.execute(select(Product.media))).scalars().all()
-
-        def referenced_by_product(asset):
-            suffix = f"/api/v1/cms/media/file/{asset.storage_key}"
-            return any(
-                (
-                    isinstance(item, dict)
-                    and item.get("media_id") == asset.id
-                )
-                or (
-                    isinstance(media_item_url(item), str)
-                    and media_item_url(item).split("?", 1)[0].rstrip("/").endswith(suffix)
-                )
-                for media in product_media
-                for item in (media or [])
-            )
-
-        rows = [
-            asset
-            for asset in assets
-            if (
-                asset.id not in content_refs
-                and asset.id not in category_refs
-                and asset.id not in variant_refs
-                and not referenced_by_product(asset)
-            )
-        ]
-        for asset in rows:
-            logger.info("orphan media candidate id=%s key=%s", asset.id, asset.storage_key)
-            if dry_run:
-                continue
-            await storage.delete(asset.storage_key)
-            await session.delete(asset)
+        candidates = select(CmsMediaAsset).where(
+            CmsMediaAsset.is_archived.is_(False), CmsMediaAsset.created_at < cutoff
+        ).order_by(CmsMediaAsset.id)
         if not dry_run:
-            await session.commit()
-        return len(rows)
+            # Writers lock media rows before attaching them to content. Skip
+            # busy candidates and check references after acquiring our locks.
+            candidates = candidates.with_for_update(skip_locked=True)
+        assets = (await session.scalars(candidates)).all()
+        usages = await media_usage(session, assets)
+        orphan_keys = []
+        for asset in assets:
+            if usages[asset.id]:
+                continue
+            logger.info("orphan media candidate id=%s key=%s", asset.id, asset.storage_key)
+            orphan_keys.append(asset.storage_key)
+            if not dry_run:
+                await session.delete(asset)
+        if dry_run:
+            return len(orphan_keys)
+        # Never delete backing files if the database transaction rolls back.
+        await session.commit()
+    for key in orphan_keys:
+        try:
+            await storage.delete(key)
+        except Exception:
+            logger.exception("storage cleanup pending for key=%s", key)
+    return len(orphan_keys)
 
 
 if __name__ == "__main__":
