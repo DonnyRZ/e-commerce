@@ -57,6 +57,9 @@ class EmptyStoreTest(unittest.TestCase):
             "media": [{"media_id": media["id"], "url": media["url"]}],
         })
         self.assertEqual(self.request("GET", "/catalog/products")["items"][0]["id"], product["id"])
+        picker = self.request("GET", "/admin/cms/catalog-products?q=Notebook")
+        self.assertEqual(picker["items"][0]["id"], product["id"])
+        self.assertEqual(picker["items"][0]["image_url"], media["url"])
         entries = []
         for kind, slug in (("hero", "home-hero"), ("department_visual", "stationery"),
                            ("homepage_section", "best_sellers")):

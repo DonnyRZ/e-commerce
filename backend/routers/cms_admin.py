@@ -432,6 +432,24 @@ async def list_cms_catalog_products(
             ).scalars().all()
         }
 
+    # Resolve the library once for the picker, including variant-only images.
+    media_ids = {
+        item["media_id"] for product in products for item in product.media or []
+        if isinstance(item, dict) and item.get("media_id")
+    }
+    media_ids.update(
+        variant.media_id for product in products for variant in product.variants
+        if variant.is_active and variant.media_id
+    )
+    image_urls = {}
+    if media_ids:
+        assets = await session.scalars(
+            select(CmsMediaAsset).where(
+                CmsMediaAsset.id.in_(media_ids), CmsMediaAsset.is_archived.is_(False)
+            )
+        )
+        image_urls = {asset.id: await cms.media_url(session, asset) for asset in assets}
+
     items = []
     for product in products:
         translation = next(
@@ -441,18 +459,17 @@ async def list_cms_catalog_products(
         image_url = None
         for media in product.media or []:
             if isinstance(media, dict) and media.get("media_id"):
-                image_url = await _resolve_media_url(session, media["media_id"])
+                image_url = image_urls.get(media["media_id"])
             else:
                 image_url = media_item_url(media)
             if image_url:
                 break
         if not image_url:
-            variant = next((item for item in product.variants if item.is_active), None)
-            if variant:
-                image_url = (
-                    await _resolve_media_url(session, variant.media_id)
-                    if variant.media_id else variant.image_url
-                )
+            for variant in product.variants:
+                if variant.is_active:
+                    image_url = image_urls.get(variant.media_id) if variant.media_id else variant.image_url
+                    if image_url:
+                        break
         category = categories.get(product.category_id)
         items.append({
             "id": product.id,
