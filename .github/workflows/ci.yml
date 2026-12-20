@@ -63,7 +63,8 @@ jobs:
         run: npm run build:cms
 
   backend-integration:
-    runs-on: ubuntu-latest
+    # Playwright 1.58 ships Chromium for Ubuntu 24.04. Keep this runner stable.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Build and start isolated stack
