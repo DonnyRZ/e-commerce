@@ -55,9 +55,9 @@ fi
 
 rollback_previous_release() {
   if [[ -n "$previous" && -f "$previous/$compose_file" ]]; then
-    local previous_nginx="$previous/deploy/production/nginx/shanicantik.com.https.conf"
+    local previous_nginx="$previous/deploy/production/nginx/aksiku.shop.https.conf"
     if [[ -f "$previous_nginx" ]]; then
-      install -m 0644 "$previous_nginx" /etc/nginx/sites-available/shanicantik.com || true
+      install -m 0644 "$previous_nginx" /etc/nginx/sites-available/aksiku.shop || true
       nginx -t && systemctl reload nginx || true
     fi
     docker compose --env-file "$env_file" -f "$previous/$compose_file" up -d --build || true
@@ -73,10 +73,10 @@ fi
 healthy=0
 for _ in $(seq 1 24); do
   if curl --fail --silent --show-error --max-time 5 \
-      -H 'Host: shanicantik.com' -H 'X-Forwarded-Proto: https' \
+      -H 'Host: aksiku.shop' -H 'X-Forwarded-Proto: https' \
       http://127.0.0.1:8080/api/health >/dev/null \
     && curl --fail --silent --show-error --max-time 5 \
-      -H 'Host: shanicantik.com' -H 'X-Forwarded-Proto: https' \
+      -H 'Host: aksiku.shop' -H 'X-Forwarded-Proto: https' \
       http://127.0.0.1:8080/api/ready >/dev/null; then
     healthy=1
     break

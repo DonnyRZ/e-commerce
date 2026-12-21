@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: https://shanicantik.com
+      url: https://aksiku.shop
     timeout-minutes: 35
     steps:
       - name: Check out selected commit

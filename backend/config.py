@@ -25,7 +25,7 @@ ENFORCE_HTTPS = os.environ.get("ENFORCE_HTTPS", "false").lower() == "true"
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
 ADMIN_PUSH_ENABLED = os.environ.get("ADMIN_PUSH_ENABLED", "true" if APP_ENV == "production" else "false").strip().lower() == "true"
 VAPID_PRIVATE_KEY_FILE = os.environ.get("VAPID_PRIVATE_KEY_FILE", "/app/push-keys/vapid-private.pem")
-VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", FRONTEND_URL if FRONTEND_URL.startswith("https://") else "https://shanicantik.com")
+VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", FRONTEND_URL if FRONTEND_URL.startswith("https://") else "https://aksiku.shop")
 COOKIE_SECURE = os.environ.get(
     "SESSION_COOKIE_SECURE", "true" if APP_ENV == "production" else "false"
 ).lower() == "true"

@@ -21,9 +21,9 @@ fi
 # The public host Nginx and the storefront gateway both receive browser
 # uploads. Install the versioned host config before traffic is switched so
 # their CMS media limits stay aligned across releases.
-nginx_source="$release_dir/deploy/production/nginx/shanicantik.com.https.conf"
+nginx_source="$release_dir/deploy/production/nginx/aksiku.shop.https.conf"
 if [[ -f "$nginx_source" && -d /etc/nginx/sites-available ]]; then
-  install -m 0644 "$nginx_source" /etc/nginx/sites-available/shanicantik.com
+  install -m 0644 "$nginx_source" /etc/nginx/sites-available/aksiku.shop
   nginx -t
   systemctl reload nginx
 fi

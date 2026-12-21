@@ -64,8 +64,8 @@ jobs:
               "docker", "exec", "marketplace-cms-1", "cat", "/usr/share/nginx/html/cms-sw.js"
           ])
           for name, options, url in (
-              ("gateway", ["-H", "Host: shanicantik.com", "-H", "X-Forwarded-Proto: https"], "http://127.0.0.1:8080/admin/cms-sw.js"),
-              ("public_tls", ["--resolve", "shanicantik.com:443:127.0.0.1"], "https://shanicantik.com/admin/cms-sw.js"),
+              ("gateway", ["-H", "Host: aksiku.shop", "-H", "X-Forwarded-Proto: https"], "http://127.0.0.1:8080/admin/cms-sw.js"),
+              ("public_tls", ["--resolve", "aksiku.shop:443:127.0.0.1"], "https://aksiku.shop/admin/cms-sw.js"),
           ):
               result = subprocess.run([
                   "curl", "--silent", "--show-error", "--max-time", "15", "--dump-header", "-",

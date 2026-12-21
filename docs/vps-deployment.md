@@ -1,6 +1,6 @@
-# VPS deployment runbook — MUSLIMAH CANTIK
+# VPS deployment runbook — AKSIKU
 
-Target: `/var/www/marketplace`, `https://shanicantik.com`.
+Target: `/var/www/marketplace`, `https://aksiku.shop`.
 
 This runbook deliberately keeps `junix.tech` and `/var/www/junix` separate. The
 Marketplace Compose file runs `backend`, `cms`, `storefront`, and `redis`; PostgreSQL
@@ -44,8 +44,8 @@ From `/var/www/marketplace/current`:
 docker compose --env-file /etc/marketplace/marketplace.env -f deploy/production/docker-compose.yml config --quiet
 sudo bash deploy/production/deploy.sh "$PWD"
 docker compose --env-file /etc/marketplace/marketplace.env -f deploy/production/docker-compose.yml ps
-curl --fail http://127.0.0.1:8080/api/health
-curl --fail http://127.0.0.1:8080/api/ready
+curl --fail -H 'Host: aksiku.shop' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/api/health
+curl --fail -H 'Host: aksiku.shop' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/api/ready
 ```
 
 The deploy script first prepares the persistent admin Web Push key, then runs
@@ -77,14 +77,18 @@ flag alone.
 ## Nginx and HTTPS
 
 1. Create `/var/www/marketplace/shared/acme`.
-2. Install `deploy/production/nginx/shanicantik.com.http.conf` as a separate site.
+2. Install `deploy/production/nginx/aksiku.shop.http.conf` as a separate site.
 3. Run `nginx -t && systemctl reload nginx`.
-4. Verify `A shanicantik.com -> 187.124.138.79` and `www` resolution.
+4. Verify `A aksiku.shop -> 187.124.138.79` and `www` resolution.
 5. Obtain the certificate for both names with Certbot.
-6. Replace the temporary site with `shanicantik.com.https.conf`.
+6. Replace the temporary site with `aksiku.shop.https.conf`.
 7. Run `nginx -t && systemctl reload nginx` again.
 
-The canonical host is `https://shanicantik.com`; `www` redirects to it.
+The canonical host is `https://aksiku.shop`. The `www` host redirects to it.
+After verifying the new site and registering the Telegram webhook with the new
+`FRONTEND_URL`, install `shanicantik.com.https.conf` on the legacy site only.
+Keep the old domain and its certificate renewing to redirect existing links.
+Check both hosts with `nginx -t` before reloading Nginx.
 
 ## Bootstrap and smoke test
 

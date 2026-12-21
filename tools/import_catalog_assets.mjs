@@ -5,7 +5,7 @@ const root = path.resolve(".");
 const manifestPath = path.join(root, "artifacts", "imagegen", "catalog-media-manifest.json");
 const optimizedDir = path.join(root, "artifacts", "imagegen", "catalog-optimized");
 const resultPath = path.join(root, "artifacts", "imagegen", "catalog-import-result.json");
-const apiBase = (process.env.MARKETPLACE_API_URL || "https://shanicantik.com/api/v1").replace(/\/$/, "");
+const apiBase = (process.env.MARKETPLACE_API_URL || "https://aksiku.shop/api/v1").replace(/\/$/, "");
 const adminEmail = process.env.MARKETPLACE_ADMIN_EMAIL;
 const adminPassword = process.env.MARKETPLACE_ADMIN_PASSWORD;
 

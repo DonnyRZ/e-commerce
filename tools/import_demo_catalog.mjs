@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(".");
-const apiBase = (process.env.MARKETPLACE_API_URL || "https://shanicantik.com/api/v1").replace(/\/$/, "");
+const apiBase = (process.env.MARKETPLACE_API_URL || "https://aksiku.shop/api/v1").replace(/\/$/, "");
 const adminEmail = process.env.MARKETPLACE_ADMIN_EMAIL;
 const adminPassword = process.env.MARKETPLACE_ADMIN_PASSWORD;
 const resultPath = path.join(root, "artifacts", "imagegen", "demo-catalog-import-result.json");
