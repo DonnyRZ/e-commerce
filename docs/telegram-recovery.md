@@ -33,6 +33,6 @@ backend/.venv/Scripts/python.exe -m unittest discover -s backend/unit_tests -v
 
 The tests cover timeout recovery, stale receipts, duplicate updates, chat ownership, cart-scoped status, quota-free idempotent retry, quantity-aware cart reconciliation, premature CMS orders, connection recovery and 1/2/10/11-photo fallback.
 
-Frontend tests exercise the actual CartPage with mocked network/navigation, including cancelled navigation and lost API responses, plus handoff persistence and four-language copy. Run frontend lint, test:ci and both production builds.
+Frontend tests exercise the actual CartPage with mocked network/navigation, including cancelled navigation and lost API responses, plus handoff persistence and Indonesian and English copy. Run frontend lint, test:ci and both production builds.
 
 Real-phone Telegram handoff and an end-to-end order through the deployed webhook require a post-deploy smoke test. Mocked tests do not verify native Telegram behavior.

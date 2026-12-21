@@ -42,7 +42,7 @@ const editorial = [
   ["editorial", "tropical-halal-skincare-routine"],
   ["editorial", "new-season-muslimah-edit"],
 ];
-const locales = { id: "", en: "", uz: "", ru: "" };
+const locales = { id: "", en: "" };
 const alt = (label) => Object.fromEntries(Object.keys(locales).map((locale) => [locale, label]));
 const entries = [];
 

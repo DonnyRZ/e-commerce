@@ -9,9 +9,10 @@ from uuid import uuid4
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from cms import service as cms
 from cms.media_usage import media_usage
 from db.models import (
-    Category, CmsContentEntry, CmsMediaAsset, CmsRevision, Order, OrderItem,
+    Category, CmsContentEntry, CmsContentTranslation, CmsMediaAsset, CmsRevision, Order, OrderItem,
     Product, TelegramCartInquiry, User, utcnow,
 )
 from db.session import engine
@@ -33,6 +34,53 @@ class CmsMediaTests(unittest.IsolatedAsyncioTestCase):
             connection, expire_on_commit=False, join_transaction_mode="create_savepoint"
         )
         self.user = User(id=uuid4().hex, role="admin")
+
+    async def test_legacy_languages_are_hidden_on_edit_restore_and_publish(self):
+        stamp = uuid4().hex
+        snapshot = {
+            "slug": stamp,
+            "translations": {
+                code: {"title": code, "body": "Text"} for code in ("id", "en", "ru", "uz")
+            },
+        }
+        async with self.sessions() as session:
+            entry = CmsContentEntry(
+                content_type="page", status="published", slug=stamp,
+                internal_name=stamp, draft_snapshot=snapshot,
+            )
+            session.add(entry)
+            await session.flush()
+            revision = CmsRevision(
+                content_id=entry.id, content_type="page", action="published", version_number=1, snapshot=snapshot,
+            )
+            session.add(revision)
+            for code, fields in snapshot["translations"].items():
+                session.add(CmsContentTranslation(entry_id=entry.id, locale=code, **fields))
+            await session.commit()
+            args = {"user": self.user, "session": session}
+            detail = await cms.entry_detail(session, entry)
+            self.assertEqual(set(detail["translations"]), {"en", "id"})
+            self.assertEqual(detail["completeness"], ["en", "id"])
+            self.assertEqual(set(detail["working_copy"]["translations"]), {"en", "id"})
+            saved = await cms_admin.update_content(
+                entry.id, cms_admin.CmsContentPatchIn(expected_revision=1, internal_name="Edited"),
+                publish_immediately=False, **args,
+            )
+            restored = await cms_admin.restore_revision(
+                entry.id, revision.id, cms_admin.RevisionIn(expected_revision=saved["revision"]), **args,
+            )
+            published = await cms_admin.change_status(
+                entry.id, cms_admin.StatusIn(action="publish", expected_revision=restored["revision"]), **args,
+            )
+            self.assertEqual(set(published["translations"]), {"id", "en"})
+            self.assertIn("uz", revision.snapshot["translations"])
+            with self.assertRaises(HTTPException) as rejected:
+                await cms_admin.update_content(
+                    entry.id, cms_admin.CmsContentPatchIn(
+                        expected_revision=published["revision"], translations={"ru": {"title": "Old"}}
+                    ), publish_immediately=False, **args,
+                )
+            self.assertEqual(rejected.exception.detail["error"], "invalid_locale")
 
     async def test_history_drafts_and_revisions_survive_both_delete_paths(self):
         stamp = uuid4().hex

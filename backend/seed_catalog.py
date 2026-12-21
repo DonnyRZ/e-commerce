@@ -27,34 +27,34 @@ def img(*_args, **_kwargs):
 
 
 DEPARTMENTS = [
-    ("women-muslimah", 1, {"en": "Women Muslimah", "id": "Busana Muslimah", "uz": "Muslima ayollar", "ru": "Женская мусульманская"}, img("1762376268273-645db555eaf9", 900), True),
-    ("uniqlo-products", 2, {"en": "UNIQLO Products", "id": "Produk UNIQLO", "uz": "UNIQLO mahsulotlari", "ru": "Товары UNIQLO"}, img("1603400521630-9f2de124b33b", 900), True),
-    ("tropical-halal-skincare", 3, {"en": "Tropical Halal Skincare", "id": "Skincare Halal Tropis", "uz": "Tropik halol teri parvarishi", "ru": "Тропический халяль-уход"}, img("1616750819456-5cdee9b85d22", 900), True),
+    ("women-muslimah", 1, {"en": "Women Muslimah", "id": "Busana Muslimah"}, img("1762376268273-645db555eaf9", 900), True),
+    ("uniqlo-products", 2, {"en": "UNIQLO Products", "id": "Produk UNIQLO"}, img("1603400521630-9f2de124b33b", 900), True),
+    ("tropical-halal-skincare", 3, {"en": "Tropical Halal Skincare", "id": "Skincare Halal Tropis"}, img("1616750819456-5cdee9b85d22", 900), True),
     # The approved taxonomy is storefront-visible even before product master
     # data is entered, so customers can discover the new departments now.
-    ("batik", 4, {"en": "Batik", "id": "Batik", "uz": "Batik", "ru": "Батик"}, None, True),
-    ("parfum", 5, {"en": "Perfume", "id": "Parfum", "uz": "Atirlar", "ru": "Парфюмерия"}, None, True),
-    ("shoe", 6, {"en": "Shoe", "id": "Sepatu", "uz": "Poyabzal", "ru": "Обувь"}, None, True),
+    ("batik", 4, {"en": "Batik", "id": "Batik"}, None, True),
+    ("parfum", 5, {"en": "Perfume", "id": "Parfum"}, None, True),
+    ("shoe", 6, {"en": "Shoe", "id": "Sepatu"}, None, True),
 ]
 
 BATIK_WOMEN_CATEGORIES = [
-    ("gamis-batik", 1, {"en": "Batik Gamis", "id": "Gamis Batik", "uz": "Batikli gamis", "ru": "Гамис из батика"}),
-    ("tunik-batik", 2, {"en": "Batik Tunic", "id": "Tunik Batik", "uz": "Batik tunika", "ru": "Туника из батика"}),
-    ("outer-cardigan-batik", 3, {"en": "Batik Outerwear & Cardigans", "id": "Outer & Cardigan Batik", "uz": "Batik ustki kiyimlari va kardiganlar", "ru": "Верхняя одежда и кардиганы из батика"}),
-    ("setelan-one-set-batik", 4, {"en": "Batik One-Set", "id": "Setelan (One-Set Batik)", "uz": "Batikli komplekt", "ru": "Комплект из батика"}),
-    ("rok-batik-panjang", 5, {"en": "Long Batik Skirts", "id": "Rok Batik Panjang", "uz": "Uzun batik yubkalar", "ru": "Длинные юбки из батика"}),
-    ("hijab-pashmina-batik", 6, {"en": "Batik Hijab & Pashmina", "id": "Hijab & Pashmina Batik", "uz": "Batik hijob va pashmina", "ru": "Хиджабы и пашмины из батика"}),
+    ("gamis-batik", 1, {"en": "Batik Gamis", "id": "Gamis Batik"}),
+    ("tunik-batik", 2, {"en": "Batik Tunic", "id": "Tunik Batik"}),
+    ("outer-cardigan-batik", 3, {"en": "Batik Outerwear & Cardigans", "id": "Outer & Cardigan Batik"}),
+    ("setelan-one-set-batik", 4, {"en": "Batik One-Set", "id": "Setelan (One-Set Batik)"}),
+    ("rok-batik-panjang", 5, {"en": "Long Batik Skirts", "id": "Rok Batik Panjang"}),
+    ("hijab-pashmina-batik", 6, {"en": "Batik Hijab & Pashmina", "id": "Hijab & Pashmina Batik"}),
 ]
 
 PARFUM_WOMEN_CATEGORIES = [
-    ("musk-thaharah", 1, {"en": "Musk Thaharah", "id": "Musk Thaharah", "uz": "Musk Thaharah", "ru": "Муск Тахара"}),
-    ("soft-floral-powdery", 2, {"en": "Soft Floral & Powdery (Light Daily Aroma)", "id": "Soft Floral & Powdery (Aroma Ringan Harian)", "uz": "Yumshoq floral va pudrali (yengil kundalik hid)", "ru": "Мягкий цветочный и пудровый аромат (лёгкий на каждый день)"}),
-    ("gourmand-rich-oriental", 3, {"en": "Gourmand & Rich Oriental (Private/Home Use)", "id": "Gourmand & Rich Oriental (Khusus Area Privat/Rumah)", "uz": "Gurman va boy sharqona (uy va shaxsiy foydalanish)", "ru": "Гурманские и насыщенные восточные ароматы (для дома и личного использования)"}),
-    ("parfum-semprot-bebas-alkohol", 4, {"en": "Alcohol-Free Spray Perfume", "id": "Parfum Semprot Bebas Alkohol (Alcohol-Free Spray)", "uz": "Spirtsiz purkaladigan atir", "ru": "Спрей-парфюм без спирта"}),
+    ("musk-thaharah", 1, {"en": "Musk Thaharah", "id": "Musk Thaharah"}),
+    ("soft-floral-powdery", 2, {"en": "Soft Floral & Powdery (Light Daily Aroma)", "id": "Soft Floral & Powdery (Aroma Ringan Harian)"}),
+    ("gourmand-rich-oriental", 3, {"en": "Gourmand & Rich Oriental (Private/Home Use)", "id": "Gourmand & Rich Oriental (Khusus Area Privat/Rumah)"}),
+    ("parfum-semprot-bebas-alkohol", 4, {"en": "Alcohol-Free Spray Perfume", "id": "Parfum Semprot Bebas Alkohol (Alcohol-Free Spray)"}),
 ]
 
 SHOE_CATEGORIES = [
-    ("skechers", 1, {"en": "Skechers", "id": "Skechers", "uz": "Skechers", "ru": "Skechers"}, None),
+    ("skechers", 1, {"en": "Skechers", "id": "Skechers"}, None),
 ]
 
 NEW_TAXONOMY_CATEGORIES = [
@@ -80,42 +80,42 @@ REMOVED_CATALOG_SLUGS = {
 }
 
 MUSLIMAH_CATEGORIES = [
-    ("hijab-kerudung", 1, {"en": "Hijab / Kerudung", "id": "Hijab / Kerudung", "uz": "Hijob", "ru": "Хиджаб"}, img("1550546094-9835463f9f71")),
-    ("gamis", 2, {"en": "Gamis", "id": "Gamis", "uz": "Gamis", "ru": "Гамис"}, img("1779400882805-5d304490a5de")),
-    ("abaya", 3, {"en": "Abaya", "id": "Abaya", "uz": "Abaya", "ru": "Абая"}, img("1762605135321-d025ebbd13d8")),
-    ("tunik", 4, {"en": "Tunic", "id": "Tunik", "uz": "Tunika", "ru": "Туника"}, img("1728485292065-bccf7eab3287")),
-    ("blouse-muslimah", 5, {"en": "Muslimah Blouse", "id": "Blouse Muslimah", "uz": "Muslima bluzkasi", "ru": "Мусульманская блуза"}, img("1574297500578-afae55026ff3")),
-    ("dress-muslimah", 6, {"en": "Muslimah Dress", "id": "Dress Muslimah", "uz": "Muslima ko'ylagi", "ru": "Мусульманское платье"}, img("1761014219840-60329882ca51")),
-    ("setelan-muslimah", 7, {"en": "Muslimah Set", "id": "Setelan Muslimah", "uz": "Muslima to'plami", "ru": "Мусульманский комплект"}, img("1552874869-5c39ec9288dc")),
-    ("outer-muslimah", 8, {"en": "Muslimah Outerwear", "id": "Outer Muslimah", "uz": "Muslima ustki kiyimi", "ru": "Мусульманская верхняя одежда"}, img("1618244965061-1d27b208d6e8")),
-    ("rok-muslimah", 9, {"en": "Muslimah Skirt", "id": "Rok Muslimah", "uz": "Muslima yubkasi", "ru": "Мусульманская юбка"}, img("1552874869-5c39ec9288dc")),
-    ("celana-muslimah", 10, {"en": "Muslimah Pants", "id": "Celana Muslimah", "uz": "Muslima shimlari", "ru": "Мусульманские брюки"}, img("1699797467199-6bdf301649e8")),
-    ("mukena", 11, {"en": "Mukena (Prayer Wear)", "id": "Mukena", "uz": "Mukena", "ru": "Мукена"}, img("1728485292065-bccf7eab3287")),
-    ("busana-syari", 12, {"en": "Syar'i Wear", "id": "Busana Syar'i", "uz": "Shariat kiyimlari", "ru": "Шариатская одежда"}, img("1762376268273-645db555eaf9")),
-    ("busana-muslimah-kerja", 13, {"en": "Muslimah Workwear", "id": "Busana Muslimah Kerja", "uz": "Muslima ish kiyimlari", "ru": "Мусульманская рабочая одежда"}, img("1574297500578-afae55026ff3")),
-    ("busana-muslimah-pesta", 14, {"en": "Muslimah Party Wear", "id": "Busana Muslimah Pesta", "uz": "Muslima bayram kiyimlari", "ru": "Мусульманская праздничная одежда"}, img("1763906802942-8b1959ad0698")),
-    ("busana-muslimah-hamil-menyusui", 15, {"en": "Maternity & Nursing Wear", "id": "Busana Muslimah Hamil & Menyusui", "uz": "Homilador va emizish kiyimlari", "ru": "Одежда для беременных и кормящих"}, img("1779400882805-5d304490a5de")),
-    ("busana-muslimah-olahraga", 16, {"en": "Muslimah Sportswear", "id": "Busana Muslimah Olahraga", "uz": "Muslima sport kiyimlari", "ru": "Мусульманская спортивная одежда"}, img("1728485292065-bccf7eab3287")),
-    ("busana-muslimah-anak", 17, {"en": "Kids' Muslimah Wear", "id": "Busana Muslimah Anak", "uz": "Bolalar muslima kiyimlari", "ru": "Детская мусульманская одежда"}, img("1763906802942-8b1959ad0698")),
+    ("hijab-kerudung", 1, {"en": "Hijab / Kerudung", "id": "Hijab / Kerudung"}, img("1550546094-9835463f9f71")),
+    ("gamis", 2, {"en": "Gamis", "id": "Gamis"}, img("1779400882805-5d304490a5de")),
+    ("abaya", 3, {"en": "Abaya", "id": "Abaya"}, img("1762605135321-d025ebbd13d8")),
+    ("tunik", 4, {"en": "Tunic", "id": "Tunik"}, img("1728485292065-bccf7eab3287")),
+    ("blouse-muslimah", 5, {"en": "Muslimah Blouse", "id": "Blouse Muslimah"}, img("1574297500578-afae55026ff3")),
+    ("dress-muslimah", 6, {"en": "Muslimah Dress", "id": "Dress Muslimah"}, img("1761014219840-60329882ca51")),
+    ("setelan-muslimah", 7, {"en": "Muslimah Set", "id": "Setelan Muslimah"}, img("1552874869-5c39ec9288dc")),
+    ("outer-muslimah", 8, {"en": "Muslimah Outerwear", "id": "Outer Muslimah"}, img("1618244965061-1d27b208d6e8")),
+    ("rok-muslimah", 9, {"en": "Muslimah Skirt", "id": "Rok Muslimah"}, img("1552874869-5c39ec9288dc")),
+    ("celana-muslimah", 10, {"en": "Muslimah Pants", "id": "Celana Muslimah"}, img("1699797467199-6bdf301649e8")),
+    ("mukena", 11, {"en": "Mukena (Prayer Wear)", "id": "Mukena"}, img("1728485292065-bccf7eab3287")),
+    ("busana-syari", 12, {"en": "Syar'i Wear", "id": "Busana Syar'i"}, img("1762376268273-645db555eaf9")),
+    ("busana-muslimah-kerja", 13, {"en": "Muslimah Workwear", "id": "Busana Muslimah Kerja"}, img("1574297500578-afae55026ff3")),
+    ("busana-muslimah-pesta", 14, {"en": "Muslimah Party Wear", "id": "Busana Muslimah Pesta"}, img("1763906802942-8b1959ad0698")),
+    ("busana-muslimah-hamil-menyusui", 15, {"en": "Maternity & Nursing Wear", "id": "Busana Muslimah Hamil & Menyusui"}, img("1779400882805-5d304490a5de")),
+    ("busana-muslimah-olahraga", 16, {"en": "Muslimah Sportswear", "id": "Busana Muslimah Olahraga"}, img("1728485292065-bccf7eab3287")),
+    ("busana-muslimah-anak", 17, {"en": "Kids' Muslimah Wear", "id": "Busana Muslimah Anak"}, img("1763906802942-8b1959ad0698")),
 ]
 
 UNIQLO_CATEGORIES = [
-    ("outerwear", 1, {"en": "Outerwear", "id": "Outerwear", "uz": "Ustki kiyimlar", "ru": "Верхняя одежда"}, img("1618244965061-1d27b208d6e8")),
-    ("tshirts-sweats-fleece", 2, {"en": "T-Shirts, Sweats & Fleece", "id": "Kaos, Sweat & Fleece", "uz": "Futbolkalar, svitshotlar va flis", "ru": "Футболки, свитшоты и флис"}, img("1619032468883-89a84f565cba")),
-    ("sweatshirts-hoodies", 3, {"en": "Sweatshirts & Hoodies", "id": "Sweatshirt & Hoodie", "uz": "Svitshotlar va xudilar", "ru": "Свитшоты и худи"}, img("1504198458649-3128b932f49e")),
-    ("bottoms", 4, {"en": "Bottoms", "id": "Bawahan", "uz": "Shimlar", "ru": "Низ"}, img("1699797467199-6bdf301649e8")),
-    ("shirts-blouses", 5, {"en": "Shirts & Blouses", "id": "Kemeja & Blus", "uz": "Ko'ylak va bluzkalar", "ru": "Рубашки и блузы"}, img("1604506847073-4a8e18e07d92")),
-    ("sweaters-knitwear", 6, {"en": "Sweaters & Knitwear", "id": "Sweater & Rajutan", "uz": "Sviterlar va trikotaj", "ru": "Свитеры и трикотаж"}, img("1641642231157-0849081598a2")),
-    ("dresses-skirts", 7, {"en": "Dresses & Skirts", "id": "Dress & Rok", "uz": "Ko'ylaklar va yubkalar", "ru": "Платья и юбки"}, img("1645088930126-f669feb0fc5f")),
-    ("loungewear-home", 8, {"en": "Loungewear & Home", "id": "Loungewear & Rumah", "uz": "Uy kiyimlari", "ru": "Домашняя одежда"}, img("1603400521630-9f2de124b33b")),
+    ("outerwear", 1, {"en": "Outerwear", "id": "Outerwear"}, img("1618244965061-1d27b208d6e8")),
+    ("tshirts-sweats-fleece", 2, {"en": "T-Shirts, Sweats & Fleece", "id": "Kaos, Sweat & Fleece"}, img("1619032468883-89a84f565cba")),
+    ("sweatshirts-hoodies", 3, {"en": "Sweatshirts & Hoodies", "id": "Sweatshirt & Hoodie"}, img("1504198458649-3128b932f49e")),
+    ("bottoms", 4, {"en": "Bottoms", "id": "Bawahan"}, img("1699797467199-6bdf301649e8")),
+    ("shirts-blouses", 5, {"en": "Shirts & Blouses", "id": "Kemeja & Blus"}, img("1604506847073-4a8e18e07d92")),
+    ("sweaters-knitwear", 6, {"en": "Sweaters & Knitwear", "id": "Sweater & Rajutan"}, img("1641642231157-0849081598a2")),
+    ("dresses-skirts", 7, {"en": "Dresses & Skirts", "id": "Dress & Rok"}, img("1645088930126-f669feb0fc5f")),
+    ("loungewear-home", 8, {"en": "Loungewear & Home", "id": "Loungewear & Rumah"}, img("1603400521630-9f2de124b33b")),
 ]
 
 SKINCARE_CATEGORIES = [
-    ("facial-wash", 1, {"en": "Facial Wash", "id": "Sabun Wajah", "uz": "Yuz yuvish vositasi", "ru": "Средство для умывания"}, img("1620916566398-39f1143ab7be")),
-    ("moist-cream", 2, {"en": "Moist Cream", "id": "Krim Pelembap", "uz": "Namlovchi krem", "ru": "Увлажняющий крем"}, img("1670201202833-b0932731628f")),
-    ("sunscreen", 3, {"en": "Sunscreen", "id": "Tabir Surya", "uz": "Quyoshdan himoya", "ru": "Солнцезащитный крем"}, img("1616750819456-5cdee9b85d22")),
-    ("serum", 4, {"en": "Serum", "id": "Serum", "uz": "Syvorotka", "ru": "Сыворотка"}, img("1613803745799-ba6c10aace85")),
-    ("face-mist", 5, {"en": "Face Mist", "id": "Face Mist", "uz": "Yuz spreyi", "ru": "Мист для лица"}, img("1616750819456-5cdee9b85d22")),
+    ("facial-wash", 1, {"en": "Facial Wash", "id": "Sabun Wajah"}, img("1620916566398-39f1143ab7be")),
+    ("moist-cream", 2, {"en": "Moist Cream", "id": "Krim Pelembap"}, img("1670201202833-b0932731628f")),
+    ("sunscreen", 3, {"en": "Sunscreen", "id": "Tabir Surya"}, img("1616750819456-5cdee9b85d22")),
+    ("serum", 4, {"en": "Serum", "id": "Serum"}, img("1613803745799-ba6c10aace85")),
+    ("face-mist", 5, {"en": "Face Mist", "id": "Face Mist"}, img("1616750819456-5cdee9b85d22")),
 ]
 
 STORE_OWNER = ("official@muslimahcantik.id", "MUSLIMAH CANTIK Official")
@@ -165,8 +165,6 @@ PRODUCTS = [
         "translations": {
             "en": ("Gray Sweat Oversized Full-Zip Hoodie", "Oversized full-zip hoodie in soft cotton fleece."),
             "id": ("Hoodie Full-Zip Oversized Sweat Abu", "Hoodie full-zip oversized dari bahan fleece katun lembut."),
-            "uz": ("Kulrang oversized svitshot-xudi", "Yumshoq paxta flisdan oversized xudi."),
-            "ru": ("Серая oversized-худи на молнии", "Oversized-худи из мягкого хлопкового флиса."),
         },
         "variants": color_size_variants(
             "GSOZH",
@@ -194,8 +192,6 @@ PRODUCTS = [
         "translations": {
             "en": ("Essential Crewneck Sweatshirt", "Everyday crewneck sweatshirt with a clean silhouette."),
             "id": ("Sweatshirt Crewneck Essential", "Sweatshirt crewneck harian dengan siluet bersih."),
-            "uz": ("Essential svitshot", "Kundalik foydalanish uchun oddiy svitshot."),
-            "ru": ("Базовый свитшот с круглым вырезом", "Повседневный свитшот с чистым силуэтом."),
         },
         "variants": color_size_variants(
             "ECSW",
@@ -220,8 +216,6 @@ PRODUCTS = [
         "translations": {
             "en": ("Wide-Leg Relaxed Trousers", "Relaxed wide-leg trousers with a fluid drape."),
             "id": ("Celana Wide-Leg Relaxed", "Celana wide-leg santai dengan jatuh kain yang fluid."),
-            "uz": ("Keng kesimli erkin shim", "Yumshoq tushadigan keng kesimli shim."),
-            "ru": ("Широкие брюки relaxed", "Свободные широкие брюки с плавной драпировкой."),
         },
         "variants": color_size_variants(
             "WLRT",
@@ -246,8 +240,6 @@ PRODUCTS = [
         "translations": {
             "en": ("Premium Chiffon Hijab", "Lightweight premium hijab with an elegant drape."),
             "id": ("Hijab Chiffon Premium", "Hijab premium ringan dengan jatuh kain yang elegan."),
-            "uz": ("Premium shifon hijob", "Nafis tushadigan yengil premium hijob."),
-            "ru": ("Премиальный шифоновый хиджаб", "Лёгкий премиальный хиджаб с элегантной драпировкой."),
         },
         "variants": [
             {"sku": "PCH-BLK-VOL", "option_values": {"color": "Black", "material": "Voal"}, "stock_quantity": 20},
@@ -272,8 +264,6 @@ PRODUCTS = [
         "translations": {
             "en": ("Gamis A-Line Dress", "Flowing A-line gamis dress in soft crepe."),
             "id": ("Gamis A-Line", "Gamis A-line mengalir dari bahan crepe lembut."),
-            "uz": ("A-kesim gamis", "Yumshoq krepdan oqimli A-kesim gamis."),
-            "ru": ("Гамис А-силуэта", "Струящийся гамис А-силуэта из мягкого крепа."),
         },
         "variants": color_size_variants(
             "GALD",
@@ -298,8 +288,6 @@ PRODUCTS = [
         "translations": {
             "en": ("Abaya Classic Black", "Timeless black abaya in premium nida fabric."),
             "id": ("Abaya Hitam Klasik", "Abaya hitam klasik dari bahan nida premium."),
-            "uz": ("Klassik qora abaya", "Premium nida matodan klassik qora abaya."),
-            "ru": ("Классическая чёрная абая", "Вневременная чёрная абая из премиальной ткани нида."),
         },
         "variants": color_size_variants(
             "ACBK", [("Black", "BLK")], SIZES_4, stock=7
@@ -321,8 +309,6 @@ PRODUCTS = [
         "translations": {
             "en": ("Mukena Travel Set", "Compact travel mukena with matching pouch."),
             "id": ("Mukena Travel Set", "Mukena travel ringkas dengan pouch senada."),
-            "uz": ("Sayohat mukenasi to'plami", "Sumkali ixcham sayohat mukenasi."),
-            "ru": ("Дорожный комплект мукены", "Компактная дорожная мукена с чехлом."),
         },
         "variants": [
             {"sku": "MTS-WHT", "option_values": {"color": "White"}, "stock_quantity": 3},
@@ -345,8 +331,6 @@ PRODUCTS = [
         "translations": {
             "en": ("Kids Muslimah Daily Set", "Comfortable daily muslimah set for kids."),
             "id": ("Setelan Muslimah Anak Harian", "Setelan muslimah anak yang nyaman untuk harian."),
-            "uz": ("Bolalar uchun kundalik muslima to'plami", "Bolalar uchun qulay kundalik muslima to'plami."),
-            "ru": ("Детский мусульманский комплект", "Удобный повседневный мусульманский комплект для детей."),
         },
         "variants": [
             {"sku": "KMDS-4", "option_values": {"size": "4"}, "stock_quantity": 11},
@@ -371,8 +355,6 @@ PRODUCTS = [
         "translations": {
             "en": ("Halal Gentle Facial Wash", "Gentle halal-certified facial wash for daily use."),
             "id": ("Sabun Wajah Halal Gentle", "Sabun wajah lembut bersertifikat halal untuk pemakaian harian."),
-            "uz": ("Halol muloyim yuz yuvish vositasi", "Kundalik foydalanish uchun halol sertifikatli muloyim vosita."),
-            "ru": ("Мягкое халяль-средство для умывания", "Мягкое халяль-сертифицированное средство на каждый день."),
         },
         "variants": [
             {"sku": "HGFW-50ML", "option_values": {"volume": "50 ml"}, "stock_quantity": 25, "price_override": 49000},
@@ -395,8 +377,6 @@ PRODUCTS = [
         "translations": {
             "en": ("Brightening Serum 30ml", "Halal brightening serum with niacinamide."),
             "id": ("Serum Brightening 30ml", "Serum pencerah halal dengan niacinamide."),
-            "uz": ("Yorituvchi syvorotka 30 ml", "Niacinamidli halol yorituvchi syvorotka."),
-            "ru": ("Осветляющая сыворотка 30 мл", "Халяль-сыворотка с ниацинамидом."),
         },
         "variants": [
             {"sku": "BRS-30ML", "option_values": {"volume": "30 ml"}, "stock_quantity": 14},
@@ -418,8 +398,6 @@ PRODUCTS = [
         "translations": {
             "en": ("Tropical Moist Cream 50ml", "Rich halal moist cream for tropical climates."),
             "id": ("Krim Pelembap Tropis 50ml", "Krim pelembap halal yang rich untuk iklim tropis."),
-            "uz": ("Tropik namlovchi krem 50 ml", "Tropik iqlim uchun boy halol namlovchi krem."),
-            "ru": ("Тропический увлажняющий крем 50 мл", "Насыщенный халяль-крем для тропического климата."),
         },
         "variants": [
             {"sku": "TMC-50ML", "option_values": {"volume": "50 ml"}, "stock_quantity": 0},
@@ -441,8 +419,6 @@ PRODUCTS = [
         "translations": {
             "en": ("Halal Daily Sunscreen SPF50", "Lightweight halal sunscreen for tropical sun."),
             "id": ("Tabir Surya Harian Halal SPF50", "Tabir surya halal ringan untuk matahari tropis."),
-            "uz": ("Halol kundalik quyoshdan himoya SPF50", "Tropik quyosh uchun yengil halol krem."),
-            "ru": ("Халяль-солнцезащитный крем SPF50", "Лёгкий халяль-крем для тропического солнца."),
         },
         "variants": [
             {"sku": "HDS-40ML", "option_values": {"volume": "40 ml"}, "stock_quantity": 18},
@@ -481,8 +457,6 @@ DEMO_PRODUCTS = [
         "translations": {
             "en": ("Emerald Puspa Batik Gamis", "A showcase concept for a graceful full-length batik gamis."),
             "id": ("Gamis Batik Emerald Puspa", "Contoh katalog gamis batik panjang dengan motif botani yang anggun."),
-            "uz": ("Emerald Puspa batikli gamis", "Nafis botanika naqshli uzun batikli gamis katalog namunasi."),
-            "ru": ("Батиковый гамис Emerald Puspa", "Витринная модель длинного гамиса с изящным растительным узором."),
         },
         "variants": [
             {"sku": "DEMO-BATIK-GAMIS-EMERALD-S", "option_values": {"color": "Emerald", "size": "S"}, "stock_quantity": 0},
@@ -514,8 +488,6 @@ DEMO_PRODUCTS = [
         "translations": {
             "en": ("Emerald Puspa Batik Tunic", "A showcase concept for a polished long batik tunic."),
             "id": ("Tunik Batik Emerald Puspa", "Contoh katalog tunik batik panjang dengan siluet rapi dan motif botani."),
-            "uz": ("Emerald Puspa batikli tunika", "Nafis siluetli uzun batikli tunika katalog namunasi."),
-            "ru": ("Батиковая туника Emerald Puspa", "Витринная модель длинной батиковой туники с растительным узором."),
         },
         "variants": [
             {"sku": "DEMO-BATIK-TUNIK-EMERALD-S", "option_values": {"color": "Emerald", "size": "S"}, "stock_quantity": 0},
@@ -547,8 +519,6 @@ DEMO_PRODUCTS = [
         "translations": {
             "en": ("Emerald Puspa Batik Outer", "A showcase concept for a flowing open-front batik outer."),
             "id": ("Outer Batik Emerald Puspa", "Contoh katalog outer batik panjang dengan lapisan dalam warna ivory."),
-            "uz": ("Emerald Puspa batikli outer", "Ivory ichki qatlamli uzun batikli outer katalog namunasi."),
-            "ru": ("Батиковый кардиган Emerald Puspa", "Витринная модель длинного открытого кардигана из батика."),
         },
         "variants": [
             {"sku": "DEMO-BATIK-OUTER-EMERALD-S", "option_values": {"color": "Emerald", "size": "S"}, "stock_quantity": 0},
@@ -580,8 +550,6 @@ DEMO_PRODUCTS = [
         "translations": {
             "en": ("Emerald Puspa Batik Set", "A showcase concept for a coordinated batik tunic and wide-leg set."),
             "id": ("Setelan Batik Emerald Puspa", "Contoh katalog setelan batik dengan atasan tunik dan celana lebar."),
-            "uz": ("Emerald Puspa batikli komplekt", "Tunika va keng shimdan iborat batikli komplekt katalog namunasi."),
-            "ru": ("Батиковый комплект Emerald Puspa", "Витринный комплект из туники и широких брюк с единым узором."),
         },
         "variants": [
             {"sku": "DEMO-BATIK-SET-EMERALD-S", "option_values": {"color": "Emerald", "size": "S"}, "stock_quantity": 0},
@@ -613,8 +581,6 @@ DEMO_PRODUCTS = [
         "translations": {
             "en": ("Emerald Puspa Long Batik Skirt", "A showcase concept for a full-length flowing batik skirt."),
             "id": ("Rok Batik Panjang Emerald Puspa", "Contoh katalog rok batik panjang dengan jatuh kain yang anggun."),
-            "uz": ("Emerald Puspa uzun batik yubkasi", "Nafis tushadigan uzun batik yubka katalog namunasi."),
-            "ru": ("Длинная батиковая юбка Emerald Puspa", "Витринная модель длинной струящейся юбки из батика."),
         },
         "variants": [
             {"sku": "DEMO-BATIK-ROK-EMERALD-S", "option_values": {"color": "Emerald", "size": "S"}, "stock_quantity": 0},
@@ -646,8 +612,6 @@ DEMO_PRODUCTS = [
         "translations": {
             "en": ("Emerald Puspa Batik Pashmina", "A showcase concept for a lightweight patterned batik pashmina."),
             "id": ("Hijab Pashmina Batik Emerald Puspa", "Contoh katalog pashmina batik ringan dengan motif botani."),
-            "uz": ("Emerald Puspa batikli pashmina", "Botanika naqshli yengil batik pashmina katalog namunasi."),
-            "ru": ("Батиковая пашмина Emerald Puspa", "Витринная модель лёгкой пашмины с растительным батиковым узором."),
         },
         "variants": [
             {"sku": "DEMO-BATIK-HIJAB-EMERALD-OS", "option_values": {"color": "Emerald", "size": "One Size"}, "stock_quantity": 0},
@@ -679,8 +643,6 @@ DEMO_PRODUCTS = [
         "translations": {
             "en": ("Musk Thaharah", "A showcase concept for a clean, soft musk fragrance."),
             "id": ("Musk Thaharah", "Contoh katalog aroma musk yang bersih dan lembut."),
-            "uz": ("Musk Thaharah", "Toza va mayin musk hidining katalog namunasi."),
-            "ru": ("Муск Тахара", "Витринная концепция чистого и мягкого мускусного аромата."),
         },
         "variants": [
             {"sku": "DEMO-PARFUM-MUSK-30ML", "option_values": {"volume": "30 ml", "format": "Perfume oil"}, "stock_quantity": 0},
@@ -712,8 +674,6 @@ DEMO_PRODUCTS = [
         "translations": {
             "en": ("Soft Floral & Powdery", "A showcase concept for a light floral aroma for every day."),
             "id": ("Soft Floral & Powdery", "Contoh katalog aroma floral lembut dan powdery untuk harian."),
-            "uz": ("Soft Floral va Powdery", "Har kun uchun yengil floral va pudrali hid katalog namunasi."),
-            "ru": ("Мягкий цветочный и пудровый", "Витринная концепция лёгкого цветочного аромата на каждый день."),
         },
         "variants": [
             {"sku": "DEMO-PARFUM-FLORAL-30ML", "option_values": {"volume": "30 ml", "format": "Eau de parfum"}, "stock_quantity": 0},
@@ -745,8 +705,6 @@ DEMO_PRODUCTS = [
         "translations": {
             "en": ("Gourmand & Rich Oriental", "A showcase concept for a warm, rich oriental fragrance."),
             "id": ("Gourmand & Rich Oriental", "Contoh katalog aroma oriental kaya dengan nuansa gourmand."),
-            "uz": ("Gourmand va boy sharqona", "Boy sharqona va gourmand hidining katalog namunasi."),
-            "ru": ("Гурманский и насыщенный восточный", "Витринная концепция тёплого насыщенного восточного аромата."),
         },
         "variants": [
             {"sku": "DEMO-PARFUM-GOURMAND-30ML", "option_values": {"volume": "30 ml", "format": "Eau de parfum"}, "stock_quantity": 0},
@@ -779,8 +737,6 @@ DEMO_PRODUCTS = [
         "translations": {
             "en": ("Alcohol-Free Spray Perfume", "A showcase concept for a fresh, alcohol-free spray format."),
             "id": ("Parfum Semprot Bebas Alkohol", "Contoh katalog parfum semprot ringan tanpa alkohol."),
-            "uz": ("Spirtsiz purkaladigan atir", "Spirtsiz yengil purkaladigan atir katalog namunasi."),
-            "ru": ("Спрей-парфюм без спирта", "Витринная концепция лёгкого спрей-парфюма без спирта."),
         },
         "variants": [
             {"sku": "DEMO-PARFUM-SPRAY-50ML", "option_values": {"volume": "50 ml", "format": "Alcohol-free spray"}, "stock_quantity": 0},

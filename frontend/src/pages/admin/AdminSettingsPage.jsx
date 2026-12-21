@@ -1,3 +1,4 @@
+import { LOCALE_LABELS } from "@/i18n/locales";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CreditCard, LockKeyhole, Pencil, Plus, ShieldCheck, X } from "lucide-react";
@@ -126,7 +127,7 @@ export default function AdminSettingsPage() {
             <Row label="Free standard shipping over" value={fmtMoney(s?.free_standard_threshold, s?.currency)} testId="setting-free-shipping" />
             <Row label="Inventory reservation TTL" value={`${s?.inventory_reservation_ttl_minutes} min`} testId="setting-reservation-ttl" />
             <Row label="Media storage" value={s?.media_storage} testId="setting-media-storage" />
-            <Row label="Locales" value={(s?.locales || []).join(", ")} testId="setting-locales" />
+            <Row label="Bahasa" value={(s?.locales || []).map((code) => LOCALE_LABELS[code]).filter(Boolean).join(", ")} testId="setting-locales" />
           </dl>
         )}
       </section>

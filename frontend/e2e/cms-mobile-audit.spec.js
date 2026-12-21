@@ -66,8 +66,8 @@ for (const width of widths) test(`CMS pages and editor states at ${width}px`, as
   await capture("media-editor", "/admin/media", () => page.locator('[data-testid^="media-item-"]').first().click());
   const hero = contents.find(item => item.content_type === "hero");
   await capture("cms-media-picker", hero ? "/admin/cms/" + hero.id : "/admin/cms/new?type=hero", () => page.getByTestId("cms-media-choose").click());
-  await capture("cms-editor-ru", hero ? "/admin/cms/" + hero.id : "/admin/cms/new?type=hero", () => page.getByTestId("cms-locale-ru").click());
-  await capture("product-editor-ru", "/admin/products/" + products[0].id, () => page.getByTestId("editor-locale-ru").click());
+  await capture("cms-editor-id", hero ? "/admin/cms/" + hero.id : "/admin/cms/new?type=hero", () => page.getByTestId("cms-locale-id").click());
+  await capture("product-editor-id", "/admin/products/" + products[0].id, () => page.getByTestId("editor-locale-id").click());
   if (width < 1024) {
     await capture("navigation-drawer", "/admin/", () => page.getByTestId("admin-menu-open").click());
     await capture("telegram-product-panel", "/admin/telegram-inbox?conversation=" + "a".repeat(32), () => page.getByRole("button", { name: "Cari produk / Pending Order" }).click());

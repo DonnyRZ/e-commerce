@@ -51,18 +51,4 @@ export const handoffText = {
     retained: "Your cart stays intact if you cancel Telegram; submitted items are removed only after the message is sent.",
     new: "Create a new request", expired: "This request expired. Create a new request.",
   },
-  uz: {
-    waiting: "Telegramda do‘kon chati ochildi. So‘rovni yuborish uchun u yerda Yuborish tugmasini bosing.",
-    sent: "So‘rovingiz Telegramga yetib bordi. Admin buyurtmangizni davom ettiradi.",
-    unknown: "Yetkazilganligi noma’lum. Avval chatni tekshiring. Javob bo‘lmasa, xabarni qayta yuboring; javob takrorlanishi mumkin.",
-    retained: "Telegram bekor qilinsa, savat o‘zgarishsiz qoladi; so‘rov mahsulotlari xabar yuborilgandan keyingina o‘chiriladi.",
-    new: "Yangi so‘rov yaratish", expired: "So‘rov muddati tugagan. Yangi so‘rov yarating.",
-  },
-  ru: {
-    waiting: "Чат магазина открыт в Telegram. Нажмите там «Отправить», чтобы передать запрос.",
-    sent: "Запрос получен в Telegram. Администратор продолжит оформление заказа.",
-    unknown: "Результат отправки неизвестен. Сначала проверьте чат. Если ответа нет, отправьте сообщение повторно; возможен повторный ответ.",
-    retained: "Если отменить переход в Telegram, корзина останется без изменений; товары запроса удалятся только после отправки сообщения.",
-    new: "Создать новый запрос", expired: "Срок запроса истёк. Создайте новый запрос.",
-  },
 };

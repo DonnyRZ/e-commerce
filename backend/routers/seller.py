@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from auth import require_roles
 from checkout.service import _reserved_quantities
 from cms.service import media_url
+from config import StoreLocale, SUPPORTED_LOCALES as LOCALES
 from db.models import (
     Category,
     CmsMediaAsset,
@@ -41,7 +42,6 @@ router = APIRouter(prefix="/api/v1/seller", tags=["seller"])
 
 require_seller = require_roles("seller")
 
-LOCALES = {"id", "en", "uz", "ru"}
 PRODUCT_STATUSES = {"draft", "active", "inactive"}
 PRODUCT_TYPES = {"general", "apparel", "hijab", "skincare", "batik", "parfum"}
 LOW_STOCK_THRESHOLD = 5  # mirrors routers/catalog.py
@@ -191,7 +191,7 @@ async def _own_variant(session: AsyncSession, variant_id: str, seller_id: str) -
 
 
 def _validate_translations(translations: dict, require_en: bool) -> None:
-    unknown = set(translations) - LOCALES
+    unknown = set(translations) - set(LOCALES)
     if unknown:
         _bad_request("invalid_locale", {"locales": sorted(unknown)})
     if require_en and "en" not in translations:
@@ -465,7 +465,7 @@ def _translation_map(translations) -> dict:
             "short_description": t.short_description,
             "description": t.description,
         }
-        for t in translations
+        for t in translations if t.locale in LOCALES
     }
 
 
@@ -643,7 +643,7 @@ async def list_products(
     inventory: Optional[str] = Query(default=None),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=50),
-    locale: str = Query(default="en", max_length=5),
+    locale: StoreLocale = Query(default="en"),
 ):
     stock_sq = (
         select(

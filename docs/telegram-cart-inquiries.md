@@ -18,7 +18,7 @@ When a valid inquiry reference is received in a Business chat, that inquiry's
 web locale becomes the active locale for the conversation. This uses the
 locale saved with the inquiry, including English when it was the storefront's
 active default. Starting a direct product-candidate flow from the Inbox selects
-Uzbek unless an admin has explicitly selected a conversation locale. A valid
+Indonesian unless an admin has explicitly selected a conversation locale. A valid
 new web inquiry sets the locale to the inquiry's web locale, including after
 an admin selection.
 
@@ -59,7 +59,7 @@ names use available catalog translations and the existing English fallback.
    `configuration_ready` and `business_connection_ready` should be true.
 7. Enable `TELEGRAM_INQUIRIES_ENABLED=true` only in staging first. Confirm the
    status endpoint reports `available: true`, then test guest and signed-in
-   carts in all four languages and inspect the result in Telegram. Disable the
+   carts in both supported languages and inspect the result in Telegram. Disable the
    flag if anything fails; no new inquiries will be delivered, the cart remains
    intact, and checkout stays disabled.
 8. After staging succeeds, enable the flag in production and repeat one small

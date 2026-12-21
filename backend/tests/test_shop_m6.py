@@ -111,7 +111,7 @@ def test_guest_add_sets_httponly_token_and_prices(hoodie):
     assert j["subtotal"] == 2 * hoodie["base_price"] and isinstance(j["subtotal"], int)
     assert item["sku"] == hoodie["normal"]["sku"]
     assert item["availability"] == "pre_order"
-    assert {"en", "id", "uz", "ru"} <= set(item["translations"].keys())
+    assert {"en", "id"} == set(item["translations"].keys())
 
 
 def test_guest_token_not_client_controllable(hoodie):
@@ -342,7 +342,7 @@ def test_wishlist_add_idempotent_remove(hoodie):
     assert item["slug"] == HOODIE_SLUG
     assert item["base_price"] == 499000 and isinstance(item["base_price"], int)
     assert item["stock_state"] == "pre_order"
-    assert {"en", "id", "uz", "ru"} <= set(item["translations"].keys())
+    assert {"en", "id"} == set(item["translations"].keys())
     # idempotent re-add
     r2 = s.post(f"{API}/wishlist/items", json={"product_id": hoodie["id"]})
     assert r2.status_code == 201 and r2.json()["count"] == 1

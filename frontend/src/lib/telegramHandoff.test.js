@@ -24,7 +24,8 @@ test("expired and corrupt sessions cannot resume", () => {
   expect(readHandoff("x")).toBeNull();
 });
 test("all supported languages have recovery copy", () => {
-  for (const language of ["id", "en", "uz", "ru"]) {
+  expect(Object.keys(handoffText).sort()).toEqual(["en", "id"]);
+  for (const language of ["id", "en"]) {
     expect(Object.keys(handoffText[language]).sort()).toEqual(Object.keys(handoffText.en).sort());
   }
 });

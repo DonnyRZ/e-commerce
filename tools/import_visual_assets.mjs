@@ -158,7 +158,9 @@ async function main() {
     }
     assets.set(entry.asset_key, { ...entry, ...record });
     const translations = Object.fromEntries(
-      Object.entries(entry.locale_alt).map(([locale, altText]) => [locale, { alt_text: altText, caption: "" }])
+      Object.entries(entry.locale_alt)
+        .filter(([locale]) => ["id", "en"].includes(locale))
+        .map(([locale, altText]) => [locale, { alt_text: altText, caption: "" }])
     );
     await patch(`/admin/cms/media/${record.media_id}`, { translations });
     if ((index + 1) % 10 === 0 || index === manifest.entries.length - 1) {

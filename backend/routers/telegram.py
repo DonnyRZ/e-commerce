@@ -80,6 +80,7 @@ router = APIRouter(prefix="/api/v1/telegram", tags=["telegram-inquiries"])
 logger = logging.getLogger("aksiku.telegram")
 REFERENCE_RE = re.compile(r"\bSC-[A-F0-9]{32}\b", re.IGNORECASE)
 PAYMENT_CALLBACK_RE = re.compile(
+    # Accept buttons already sent before the locale change. Replies use payment_locale.
     r"^(?P<action>bank|back):(?P<token>[A-Za-z0-9_-]{16,24})(?::(?P<key>[a-fA-F0-9]{8}))?(?::(?P<locale>id|en|uz|ru))?$"
 )
 PRODUCT_CANDIDATE_CALLBACK_RE = re.compile(
@@ -694,7 +695,7 @@ async def _handle_payment_callback(
         return
 
     token = match.group("token")
-    callback_locale = match.group("locale") or "uz"
+    callback_locale = payment_locale(match.group("locale"))
     payment = await session.scalar(
         select(Payment)
         .where(Payment.telegram_selection_token == token)
@@ -901,7 +902,7 @@ async def _handle_product_candidate_callback(
         )
     )
     locale = normalized_telegram_locale(
-        getattr(conversation, "locale", "uz") if conversation else "uz"
+        getattr(conversation, "locale", None)
     )
     if not valid:
         await _answer_payment_callback(
@@ -930,8 +931,6 @@ async def _handle_product_candidate_callback(
     replies = {
         "id": ("Terima kasih, produk sudah dikonfirmasi.", "✅ Produk dikonfirmasi. Admin akan menyiapkan pesanan Anda.", "Baik, admin akan mencari produk yang sesuai."),
         "en": ("Thank you, the product is confirmed.", "✅ Product confirmed. Our admin will prepare your order.", "Understood. Our admin will look for a better match."),
-        "uz": ("Rahmat, mahsulot tasdiqlandi.", "✅ Mahsulot tasdiqlandi. Admin buyurtmangizni tayyorlaydi.", "Tushunarli. Admin mos mahsulotni qidiradi."),
-        "ru": ("Спасибо, товар подтверждён.", "✅ Товар подтверждён. Администратор подготовит ваш заказ.", "Хорошо, администратор подберёт другой товар."),
     }
     acknowledged, result_text, rejected_text = replies[locale]
     if candidate.status == "rejected":

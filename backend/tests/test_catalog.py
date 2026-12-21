@@ -97,7 +97,7 @@ def test_category_detail_hijab_kerudung(s):
     assert "product_count" in data
     # localization
     tr = data.get("translations", {})
-    assert all(k in tr for k in ["id", "en", "uz", "ru"]), f"Missing locales: {list(tr.keys())}"
+    assert set(tr) == {"id", "en"}, f"Missing locales: {list(tr.keys())}"
 
 
 def test_category_detail_404(s):
@@ -135,7 +135,7 @@ def test_product_detail_hoodie(s):
 
     # Localization
     tr = data.get("translations", {})
-    assert all(k in tr for k in ["id", "en", "uz", "ru"]), list(tr.keys())
+    assert set(tr) == {"id", "en"}, list(tr.keys())
 
 
 def test_product_detail_404(s):

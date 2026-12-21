@@ -27,6 +27,9 @@ from config import (
     CHECKOUT_ENABLED,
     INVENTORY_RESERVATION_TTL_MINUTES,
     SHIPPING_PROVIDER,
+    StoreLocale,
+    SUPPORTED_LOCALES as LOCALES,
+    account_locale,
 )
 from db.models import (
     Category,
@@ -95,7 +98,6 @@ router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
 require_admin = require_roles("admin")
 
 ORDER_TRANSITIONS = {"paid": "processing", "processing": "shipped", "shipped": "delivered"}
-LOCALES = ("id", "en", "uz", "ru")
 _UNSAFE_TEXT = re.compile(r"[<>]")
 
 
@@ -720,7 +722,7 @@ async def admin_list_products(
     inventory: Optional[str] = Query(default=None),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
-    locale: str = Query(default="en", max_length=5),
+    locale: StoreLocale = Query(default="en"),
 ):
     stock_sq = (
         select(
@@ -1599,7 +1601,7 @@ async def _category_payload(session: AsyncSession, category: Category) -> dict:
         "is_leaf": category.kind == "category" and not child_count,
         "legacy_size_required": department_requires_size_selection(category.department),
         "translations": {
-            t.locale: {"name": t.name, "description": t.description} for t in translations
+            t.locale: {"name": t.name, "description": t.description} for t in translations if t.locale in LOCALES
         },
     }
 
@@ -2075,7 +2077,7 @@ async def admin_list_customers(
                 "email": customer.email,
                 "first_name": customer.first_name,
                 "last_name": customer.last_name,
-                "preferred_locale": customer.preferred_locale,
+                "preferred_locale": account_locale(customer.preferred_locale),
                 "is_active": customer.is_active,
                 "created_at": customer.created_at,
                 "order_count": int(orders or 0),
@@ -2103,7 +2105,7 @@ async def admin_get_customer(
         "email": customer.email,
         "first_name": customer.first_name,
         "last_name": customer.last_name,
-        "preferred_locale": customer.preferred_locale,
+        "preferred_locale": account_locale(customer.preferred_locale),
         "is_active": customer.is_active,
         "created_at": customer.created_at,
         "orders": [

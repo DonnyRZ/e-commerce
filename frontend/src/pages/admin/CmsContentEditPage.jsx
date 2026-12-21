@@ -1,3 +1,4 @@
+import { LOCALE_LABELS } from "@/i18n/locales";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -48,7 +49,6 @@ const LABELS = {
   secondary_cta_label: "Teks tombol kedua",
   alt_text: "Teks alternatif gambar",
 };
-const LOCALE_LABELS = { en: "English", id: "Indonesia", uz: "O'zbek", ru: "Русский" };
 const REVISION_LABELS = { created: "dibuat", saved_draft: "draft disimpan", published: "diterbitkan", unpublished: "dijadikan draft", archived: "diarsipkan", restored: "dipulihkan" };
 const TYPE_DESCRIPTIONS = {
   hero: "Area pembuka di beranda. Unggah gambar hero sendiri atau gunakan gambar dari produk katalog.",
@@ -614,7 +614,7 @@ export default function CmsContentEditPage() {
 
           {contentType === "hero" || productSection ? <CatalogProductPicker contentType={contentType} payload={payload} setPayload={setPayload} /> : null}
 
-          <FormSection title="Konten & bahasa" description="English wajib lengkap untuk publish. Bahasa lain opsional; toko akan memakai teks English bila terjemahan belum tersedia." testId="cms-editor-translations">
+          <FormSection title="Konten & bahasa" description="Lengkapi bahasa Inggris untuk menerbitkan konten. Terjemahan bahasa Indonesia bersifat opsional." testId="cms-editor-translations">
             <div className="flex flex-wrap gap-2" role="tablist" aria-label="Bahasa konten">
               {CMS_LOCALES.map((locale) => {
                 const hasContent = activeFields.some((field) => localeText[locale]?.[field]?.trim());

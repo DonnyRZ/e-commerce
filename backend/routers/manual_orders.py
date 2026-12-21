@@ -147,28 +147,6 @@ ORDER_NOTIFICATION_COPY = {
             "delivered": "The item has been delivered to you",
         },
     },
-    "uz": {
-        "payment_confirmed": "{order_number} buyurtmasi uchun to‘lov tasdiqlandi. Buyurtmangiz qayta ishlanmoqda.",
-        "payment_rejected": "{order_number} buyurtmasi uchun to‘lov chekini tasdiqlay olmadik. Sabab: {reason}",
-        "fulfillment_prefix": "{order_number} buyurtma yangilanishi: {stage}.",
-        "stages": {
-            "supplier_shipping": "Mahsulot admin tomon yuborildi",
-            "received_by_admin": "Mahsulot admin tomonidan qabul qilindi",
-            "customer_shipping": "Mahsulot sizga yuborildi",
-            "delivered": "Mahsulot sizga yetkazildi",
-        },
-    },
-    "ru": {
-        "payment_confirmed": "Оплата заказа {order_number} подтверждена. Заказ передан в обработку.",
-        "payment_rejected": "Не удалось проверить подтверждение оплаты заказа {order_number}. Причина: {reason}",
-        "fulfillment_prefix": "Обновление по заказу {order_number}: {stage}.",
-        "stages": {
-            "supplier_shipping": "Товар отправлен администратору",
-            "received_by_admin": "Товар получен администратором",
-            "customer_shipping": "Товар отправлен вам",
-            "delivered": "Товар доставлен",
-        },
-    },
 }
 ALLOWED_EVIDENCE = {"image/jpeg", "image/png", "image/webp", "application/pdf"}
 PUBLIC_ORDER_STAGES = {

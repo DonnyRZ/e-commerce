@@ -1,3 +1,4 @@
+import { EDITOR_LOCALES as LOCALES, LOCALE_LABELS } from "@/i18n/locales";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, ImagePlus, Search, Trash2, X } from "lucide-react";
@@ -13,7 +14,6 @@ const USAGE_NAMES = {
   "cms-draft": "Draft CMS", cms: "CMS", "cms-revision": "Revisi CMS", order: "Pesanan",
   inquiry: "Pending Order", "telegram-candidate": "Kandidat Telegram", "telegram-message": "Pesan Telegram",
 };
-const LOCALES = ["en", "id", "uz", "ru"];
 const fmtSize = (bytes) => (bytes > 1024 * 1024 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`);
 const cmsPath = (href) => {
   if (!href) return "/";
@@ -81,7 +81,7 @@ function MediaEditor({ asset, onClose }) {
           {LOCALES.map((loc) => (
             <div key={loc} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor={`media-alt-${loc}`} className="mb-1 block text-[11px] font-medium text-neutral-600">Teks alternatif · {({ en: "English", id: "Indonesia", uz: "O'zbek", ru: "Русский" })[loc]}</label>
+                <label htmlFor={`media-alt-${loc}`} className="mb-1 block text-[11px] font-medium text-neutral-600">Teks alternatif · {LOCALE_LABELS[loc]}</label>
                 <input
                   value={tr[loc].alt_text}
                   onChange={(e) => setTr({ ...tr, [loc]: { ...tr[loc], alt_text: e.target.value } })}
@@ -90,7 +90,7 @@ function MediaEditor({ asset, onClose }) {
                 />
               </div>
               <div>
-                <label htmlFor={`media-caption-${loc}`} className="mb-1 block text-[11px] font-medium text-neutral-600">Keterangan · {({ en: "English", id: "Indonesia", uz: "O'zbek", ru: "Русский" })[loc]}</label>
+                <label htmlFor={`media-caption-${loc}`} className="mb-1 block text-[11px] font-medium text-neutral-600">Keterangan · {LOCALE_LABELS[loc]}</label>
                 <input
                   value={tr[loc].caption}
                   onChange={(e) => setTr({ ...tr, [loc]: { ...tr[loc], caption: e.target.value } })}

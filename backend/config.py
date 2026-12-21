@@ -2,6 +2,7 @@ import os
 import re
 from urllib.parse import urlparse
 from pathlib import Path
+from typing import Literal, get_args
 
 from dotenv import load_dotenv
 
@@ -32,7 +33,8 @@ COOKIE_SECURE = os.environ.get(
 COOKIE_SAMESITE = os.environ.get("SESSION_COOKIE_SAMESITE", "lax").lower()
 
 BASE_CURRENCY = os.environ.get("BASE_CURRENCY", "UZS")
-SUPPORTED_LOCALES = ("id", "en", "uz", "ru")
+StoreLocale = Literal["id", "en"]
+SUPPORTED_LOCALES = get_args(StoreLocale)
 DEFAULT_LOCALE = "en"
 
 # Checkout stays fail-closed until a payment method is selected and implemented.
@@ -96,6 +98,10 @@ SMTP_USERNAME = os.environ.get("SMTP_USERNAME", "")
 SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
 SMTP_FROM = os.environ.get("SMTP_FROM", "")
 SMTP_USE_TLS = os.environ.get("SMTP_USE_TLS", "true").lower() == "true"
+
+
+def account_locale(value: str | None) -> str:
+    return value if value in SUPPORTED_LOCALES else DEFAULT_LOCALE
 
 
 def _valid_url(value: str, *, https_only: bool = False) -> bool:

@@ -6,7 +6,7 @@ import jwt
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config import COOKIE_SAMESITE, COOKIE_SECURE
+from config import COOKIE_SAMESITE, COOKIE_SECURE, account_locale
 from db.models import User
 from db.session import get_session
 
@@ -163,6 +163,6 @@ def public_user(user: User) -> dict:
         "last_name": user.last_name,
         "full_name": user.full_name,
         "role": user.role,
-        "preferred_locale": user.preferred_locale,
+        "preferred_locale": account_locale(user.preferred_locale),
         "created_at": user.created_at,
     }

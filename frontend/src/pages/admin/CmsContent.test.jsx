@@ -61,6 +61,20 @@ afterEach(async () => {
   jest.restoreAllMocks();
 });
 
+test("only English and Indonesian tabs and fields survive a legacy draft save", async () => {
+  mockEntry.translations.ru = { title: "Retired" };
+  mockEntry.translations.uz = { title: "Retired" };
+  updateCmsContent.mockResolvedValueOnce({ ...mockEntry, revision: 1 });
+  await act(async () => root.render(<CmsContentEditPage />));
+  expect(byId("cms-locale-ru")).toBeNull();
+  expect(byId("cms-locale-uz")).toBeNull();
+  await click("cms-locale-id");
+  await click("cms-locale-en");
+  await editName();
+  await click("cms-save");
+  expect(Object.keys(updateCmsContent.mock.calls[0][1].translations).sort()).toEqual(["en", "id"]);
+});
+
 test("a conflict leaves local work intact until the editor explicitly reloads", async () => {
   updateCmsContent.mockRejectedValueOnce({ response: { data: { detail: { error: "cms_revision_conflict" } } } });
   await act(async () => root.render(<CmsContentEditPage />));

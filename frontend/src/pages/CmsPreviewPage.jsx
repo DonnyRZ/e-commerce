@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE, EDITOR_LOCALES, LOCALE_LABELS } from "@/i18n/locales";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -75,7 +76,8 @@ function PreviewBody({ entry, locale }) {
 export default function CmsPreviewPage() {
   const { token } = useParams();
   const query = useQuery({ queryKey: ["cms", "preview", token], queryFn: () => getCmsPreviewEntry(token), enabled: Boolean(token), retry: false });
-  const locale = new URLSearchParams(window.location.search).get("locale") || "en";
+  const requested = new URLSearchParams(window.location.search).get("locale");
+  const locale = EDITOR_LOCALES.includes(requested) ? requested : DEFAULT_LOCALE;
 
   useEffect(() => {
     const prior = document.title;
@@ -92,7 +94,7 @@ export default function CmsPreviewPage() {
         </header>
         {query.isLoading ? <div className="space-y-4"><Skeleton className="h-8 w-52" /><Skeleton className="h-96 w-full rounded-xl" /></div> : null}
         {query.isError ? <section className="rounded-xl border border-amber-200 bg-white px-6 py-16 text-center"><h1 className="font-brand text-2xl font-semibold text-[#17392C]">Pratinjau tidak tersedia</h1><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-stone-500">Tautan mungkin sudah kedaluwarsa atau kontennya sudah dihapus. Kembali ke CMS untuk membuat tautan baru.</p><Link to="/" className="mt-5 inline-flex rounded-lg bg-[#02422C] px-4 py-2.5 text-sm font-semibold text-white">Kembali ke toko</Link></section> : null}
-        {query.data ? <><div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1"><div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8A6420]">{cmsTypeLabel(query.data.content_type)}</p><p className="text-xs text-stone-500">{query.data.internal_name} · {query.data.slug}</p></div><select value={locale} onChange={(event) => { const next = new URL(window.location.href); next.searchParams.set("locale", event.target.value); window.location.assign(next.toString()); }} aria-label="Bahasa pratinjau" className="h-9 rounded-lg border border-[#E4DED2] bg-white px-3 text-xs"><option value="en">English</option><option value="id">Indonesia</option><option value="uz">O'zbek</option><option value="ru">Русский</option></select></div><PreviewBody entry={query.data} locale={locale} /></> : null}
+        {query.data ? <><div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1"><div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8A6420]">{cmsTypeLabel(query.data.content_type)}</p><p className="text-xs text-stone-500">{query.data.internal_name} · {query.data.slug}</p></div><select value={locale} onChange={(event) => { const next = new URL(window.location.href); next.searchParams.set("locale", event.target.value); window.location.assign(next.toString()); }} aria-label="Bahasa pratinjau" className="h-9 rounded-lg border border-[#E4DED2] bg-white px-3 text-xs">{EDITOR_LOCALES.map((code) => <option key={code} value={code}>{LOCALE_LABELS[code]}</option>)}</select></div><PreviewBody entry={query.data} locale={locale} /></> : null}
       </div>
     </div>
   );

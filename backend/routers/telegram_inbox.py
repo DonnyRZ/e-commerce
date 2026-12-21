@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from auth import csrf_protect, require_roles
 from cms.service import audit
-from config import FRONTEND_URL, TELEGRAM_BOT_TOKEN
+from config import FRONTEND_URL, StoreLocale, SUPPORTED_LOCALES, TELEGRAM_BOT_TOKEN
 from db.models import (
     Category,
     Order,
@@ -40,6 +40,7 @@ from pending_items import catalog_price, merge_items
 from taxonomy import active_taxonomy_chain, active_taxonomy_ids_select
 from telegram_inbox_service import (
     apply_direct_default_locale,
+    normalized_telegram_locale,
     candidate_copy,
     candidate_keyboard,
 )
@@ -82,7 +83,7 @@ class CandidateReviewIn(BaseModel):
 
 
 class ConversationUpdateIn(BaseModel):
-    locale: Optional[Literal["id", "en", "uz", "ru"]] = None
+    locale: Optional[StoreLocale] = None
     status: Optional[Literal["needs_admin", "waiting_customer", "ready_for_order", "archived"]] = None
 
 
@@ -280,7 +281,7 @@ def _conversation_payload(
         "customer_username": row.customer_username,
         "customer_name": row.customer_name or "Telegram customer",
         "telegram_language_code": row.telegram_language_code,
-        "locale": row.locale,
+        "locale": normalized_telegram_locale(row.locale),
         "status": row.status,
         "last_message_at": row.last_message_at,
         "last_customer_message_at": row.last_customer_message_at,
@@ -886,13 +887,14 @@ async def get_message_photo(
 @router.get("/products/search")
 async def search_products(
     q: str = Query(min_length=2, max_length=100),
-    locale: str = Query(default="id", pattern="^(id|en|uz|ru)$"),
+    locale: StoreLocale = Query(default="id"),
     user: User = Depends(require_admin),
     session: AsyncSession = Depends(get_session),
 ):
     needle = f"%{q.strip()}%"
     translated_match = select(ProductTranslation.id).where(
         ProductTranslation.product_id == Product.id,
+        ProductTranslation.locale.in_(SUPPORTED_LOCALES),
         ProductTranslation.name.ilike(needle),
     ).exists()
     variant_match = select(ProductVariant.id).where(
@@ -1213,15 +1215,16 @@ async def add_conversation_candidates_to_pending_orders(
         raise _error(409, "mixed_currency_order_unsupported")
 
     reference = f"SC-{secrets.token_hex(16).upper()}"
+    locale = normalized_telegram_locale(conversation.locale)
     inquiry = TelegramCartInquiry(
         reference=reference,
         cart_id=None,
         source="telegram_inbox",
         conversation_id=conversation.id,
         idempotency_key=idempotency_key,
-        locale=conversation.locale,
+        locale=locale,
         snapshot={
-            "locale": conversation.locale,
+            "locale": locale,
             "items": items,
             "subtotal": subtotal,
             "currency": next(iter(currencies)),

@@ -12,7 +12,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from auth import csrf_protect
-from config import BASE_CURRENCY, CHECKOUT_ENABLED, INVENTORY_RESERVATION_TTL_MINUTES
+from config import BASE_CURRENCY, CHECKOUT_ENABLED, INVENTORY_RESERVATION_TTL_MINUTES, StoreLocale
 from db.session import get_session
 from routers.shop import _cart_payload, _find_cart, _optional_user
 from shipping.factory import get_shipping_provider
@@ -55,7 +55,7 @@ class QuoteIn(BaseModel):
 class CheckoutOrderIn(BaseModel):
     idempotency_key: str = Field(min_length=8, max_length=80)
     shipping_method: str = Field(min_length=2, max_length=40)
-    locale: str = Field(default="en", max_length=5)
+    locale: StoreLocale = "en"
     email: Optional[EmailStr] = None
     saved_address_id: Optional[str] = Field(default=None, min_length=8, max_length=40)
     address: Optional[CheckoutAddressIn] = None

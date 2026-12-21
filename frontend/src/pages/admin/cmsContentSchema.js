@@ -1,6 +1,6 @@
 import { HOME_SECTION_KEYS, PRODUCT_SECTION_KEYS } from "@/lib/homeSections";
 
-export const CMS_LOCALES = ["en", "id", "uz", "ru"];
+export { EDITOR_LOCALES as CMS_LOCALES } from "@/i18n/locales";
 
 export const CMS_CONTENT_TYPES = [
   { value: "hero", label: "Hero utama" },

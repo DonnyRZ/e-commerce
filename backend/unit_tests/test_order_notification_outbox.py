@@ -168,9 +168,9 @@ class OrderNotificationOutboxTests(unittest.IsolatedAsyncioTestCase):
             event_payload={"reason": "Please send a clearer receipt."},
             message_text="Indonesian preview",
         )
-        rendered = _render_order_notification(rejected, order, "ru")
-        self.assertIn("заказа MC-TEST-LOCALE", rendered)
-        self.assertIn("Причина: Please send a clearer receipt.", rendered)
+        rendered = _render_order_notification(rejected, order, "en")
+        self.assertIn("order MC-TEST-LOCALE", rendered)
+        self.assertIn("Reason: Please send a clearer receipt.", rendered)
 
         fulfillment = SimpleNamespace(
             event_key="fulfillment:delivered",
@@ -181,8 +181,6 @@ class OrderNotificationOutboxTests(unittest.IsolatedAsyncioTestCase):
         expected = {
             "id": "Update order MC-TEST-LOCALE: Barang diterima customer.",
             "en": "Order MC-TEST-LOCALE update: The item has been delivered to you.",
-            "uz": "MC-TEST-LOCALE buyurtma yangilanishi: Mahsulot sizga yetkazildi.",
-            "ru": "Обновление по заказу MC-TEST-LOCALE: Товар доставлен.",
         }
         for locale, expected_text in expected.items():
             with self.subTest(locale=locale):
@@ -198,14 +196,14 @@ class OrderNotificationOutboxTests(unittest.IsolatedAsyncioTestCase):
             telegram_chat_id=123,
             locale="uz",
         )
-        conversation = SimpleNamespace(locale="ru")
+        conversation = SimpleNamespace(locale="en")
         session = SimpleNamespace(
             scalar=AsyncMock(side_effect=[inquiry, conversation])
         )
 
         target = await _telegram_target_for_order(session, "order-1")
 
-        self.assertEqual(target, ("connection-1", 123, "ru"))
+        self.assertEqual(target, ("connection-1", 123, "en"))
 
     async def test_order_detail_exposes_notification_state_for_progress_reconciliation(
         self,
@@ -297,7 +295,7 @@ class OrderNotificationOutboxTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(notification.status, "sending")
             self.assertEqual(
                 payload["text"],
-                "MC-TEST-1 buyurtma yangilanishi: Mahsulot admin tomonidan qabul qilindi.",
+                "Update order MC-TEST-1: Barang diterima admin.",
             )
             return {"message_id": 101}
 

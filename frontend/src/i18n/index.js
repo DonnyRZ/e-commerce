@@ -1,14 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { translations } from "./translations";
+import { SUPPORTED_LOCALES, DEFAULT_LOCALE } from "./locales";
 
-export const SUPPORTED_LOCALES = ["id", "en", "uz", "ru"];
-export const DEFAULT_LOCALE = "en";
-export const LOCALE_LABELS = {
-  id: "Bahasa Indonesia",
-  en: "English",
-  uz: "O'zbek",
-  ru: "Русский",
-};
+export { SUPPORTED_LOCALES, DEFAULT_LOCALE, LOCALE_LABELS } from "./locales";
 export const BASE_CURRENCY = "UZS";
 
 const STORAGE_KEY = "mc_locale";

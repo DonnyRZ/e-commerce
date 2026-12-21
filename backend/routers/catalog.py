@@ -14,7 +14,7 @@ from db.models import (
 )
 from db.session import get_session
 from product_sizes import department_requires_size_selection
-from config import PREORDER_ESTIMATE_DAYS
+from config import PREORDER_ESTIMATE_DAYS, SUPPORTED_LOCALES
 from taxonomy import (
     active_taxonomy_chain,
     active_taxonomy_ids_select,
@@ -45,6 +45,8 @@ def _stock_state(total_stock: int) -> str:
 def _translations(obj) -> dict:
     out = {}
     for t in obj.translations:
+        if t.locale not in SUPPORTED_LOCALES:
+            continue
         entry = {"title": t.name}
         if t.description:
             entry["description"] = t.description
@@ -576,7 +578,7 @@ async def list_products(
                 func.cast(Product.tags, String).ilike(like),
                 Product.id.in_(
                     select(ProductTranslation.product_id).where(
-                        ProductTranslation.name.ilike(like)
+                        ProductTranslation.locale.in_(SUPPORTED_LOCALES), ProductTranslation.name.ilike(like)
                     )
                 ),
                 Product.id.in_(

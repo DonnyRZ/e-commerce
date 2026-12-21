@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config import TELEGRAM_BOT_TOKEN, TELEGRAM_STORE_USERNAME
+from config import SUPPORTED_LOCALES, TELEGRAM_BOT_TOKEN, TELEGRAM_STORE_USERNAME
 from db.models import (
     TelegramBusinessConnection,
     TelegramConversation,
@@ -21,12 +21,11 @@ from telegram_inquiries import TelegramDeliveryError, bot_request
 from admin_push import enqueue_admin_notification
 
 
-SUPPORTED_TELEGRAM_LOCALES = {"id", "en", "uz", "ru"}
-
-
-def normalized_telegram_locale(value: object, default: str = "uz") -> str:
+def normalized_telegram_locale(value: object, default: str = "id") -> str:
     code = str(value or "").lower().replace("_", "-").split("-", 1)[0]
-    return code if code in SUPPORTED_TELEGRAM_LOCALES else default
+    if code in SUPPORTED_LOCALES:
+        return code
+    return default if default in SUPPORTED_LOCALES else "id"
 
 
 def apply_web_locale(conversation: TelegramConversation, locale: str) -> None:
@@ -37,7 +36,7 @@ def apply_web_locale(conversation: TelegramConversation, locale: str) -> None:
 
 def apply_direct_default_locale(conversation: TelegramConversation) -> str:
     if conversation.locale_source != "admin":
-        conversation.locale = "uz"
+        conversation.locale = "id"
         conversation.locale_source = "direct_default"
         conversation.updated_at = utcnow()
     return normalized_telegram_locale(conversation.locale)
@@ -47,7 +46,7 @@ async def active_locale_for_chat(
     session: AsyncSession,
     connection_id: str,
     chat_id: int,
-    fallback: str = "uz",
+    fallback: str = "id",
 ) -> str:
     conversation = await session.scalar(
         select(TelegramConversation).where(
@@ -70,8 +69,7 @@ def message_datetime(message: dict, *, edited: bool = False) -> datetime:
 
 
 def locale_from_language(value: object) -> str:
-    code = str(value or "").lower().replace("_", "-").split("-", 1)[0]
-    return code if code in {"id", "en", "uz", "ru"} else "id"
+    return normalized_telegram_locale(value)
 
 
 def _rich_text(value: object) -> str:
@@ -492,11 +490,9 @@ def candidate_copy(locale: str, product_name: str, sku: str, quantity: int, opti
     labels = {
         "id": ("Apakah ini produk yang Anda maksud?", "SKU", "Jumlah"),
         "en": ("Is this the product you mean?", "SKU", "Quantity"),
-        "uz": ("Siz nazarda tutgan mahsulot shu-mi?", "SKU", "Miqdor"),
-        "ru": ("Это тот товар, который вы имели в виду?", "Артикул", "Количество"),
     }
     question, sku_label, quantity_label = labels.get(
-        normalized_telegram_locale(locale), labels["uz"]
+        normalized_telegram_locale(locale), labels["id"]
     )
     selection = f"\n{options}" if options else ""
     return f"{product_name}{selection}\n{sku_label}: {sku}\n{quantity_label}: {quantity}\n\n{question}"
@@ -506,10 +502,8 @@ def candidate_keyboard(token: str, locale: str) -> dict:
     labels = {
         "id": ("Ya, benar", "Bukan, cari lagi"),
         "en": ("Yes, correct", "No, find another"),
-        "uz": ("Ha, to‘g‘ri", "Yo‘q, boshqasini qidiring"),
-        "ru": ("Да, верно", "Нет, найти другой"),
     }
-    yes, no = labels.get(normalized_telegram_locale(locale), labels["uz"])
+    yes, no = labels.get(normalized_telegram_locale(locale), labels["id"])
     return {
         "inline_keyboard": [[
             {"text": yes, "callback_data": f"CAT:{token}:yes"},
@@ -527,14 +521,6 @@ def candidate_callback_error(locale: str, key: str) -> str:
         "en": {
             "invalid": "This choice is invalid or has expired.",
             "inactive": "This choice is no longer active. An admin will help you.",
-        },
-        "uz": {
-            "invalid": "Bu tanlov noto‘g‘ri yoki muddati tugagan.",
-            "inactive": "Bu tanlov endi faol emas. Admin sizga yordam beradi.",
-        },
-        "ru": {
-            "invalid": "Этот вариант недействителен или срок его действия истёк.",
-            "inactive": "Этот вариант больше не активен. Вам поможет администратор.",
         },
     }
     locale = normalized_telegram_locale(locale)

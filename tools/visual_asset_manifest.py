@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 
-LOCALES = ("id", "en", "uz", "ru")
+LOCALES = ("id", "en")
 
 PRODUCTS = [
     ("gray-sweat-oversized-full-zip-hoodie", "oversized full-zip cotton fleece hoodie", "gray, black, beige, and navy colorways", "apparel"),
@@ -97,8 +97,6 @@ def _alt(label: str) -> dict[str, str]:
     return {
         "id": label,
         "en": label,
-        "uz": label,
-        "ru": label,
     }
 
 

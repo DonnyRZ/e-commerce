@@ -373,7 +373,7 @@ async def _replace_translations(session: AsyncSession, entry_id: str, translatio
     ).scalars().all()
     keep = set(translations)
     for row in rows:
-        if row.locale not in keep:
+        if row.locale in cms.LOCALES and row.locale not in keep:
             await session.delete(row)
     await _upsert_translations(session, entry_id, translations)
 
@@ -454,7 +454,7 @@ async def list_cms_catalog_products(
             | Product.brand.ilike(like)
             | Product.id.in_(
                 select(ProductTranslation.product_id).where(
-                    ProductTranslation.name.ilike(like)
+                    ProductTranslation.locale.in_(cms.LOCALES), ProductTranslation.name.ilike(like)
                 )
             )
         )
@@ -491,7 +491,7 @@ async def list_cms_catalog_products(
     for product in products:
         translation = next(
             (item for item in product.translations if item.locale == "en"),
-            product.translations[0] if product.translations else None,
+            next((item for item in product.translations if item.locale == "id"), None),
         )
         image_url = None
         for media in product.media or []:
@@ -619,11 +619,7 @@ async def update_content(
 
     use_working_copy = entry.status == "published" or entry.draft_snapshot is not None
     if use_working_copy:
-        working = dict(entry.draft_snapshot or await cms.snapshot_entry(session, entry))
-        working["translations"] = {
-            locale: dict(values)
-            for locale, values in (working.get("translations") or {}).items()
-        }
+        working = cms.supported_snapshot(entry.draft_snapshot or await cms.snapshot_entry(session, entry))
         for field in ("internal_name", "slug", "placement", "sort_order", "is_visible",
                       "media_id", "cta_url", "secondary_cta_url", "payload"):
             if field in data:
@@ -722,7 +718,7 @@ async def change_status(
     if payload.action == "publish":
         if entry.status == "published" and entry.draft_snapshot is None:
             raise HTTPException(status_code=409, detail={"error": "no_unpublished_changes"})
-        snapshot = entry.draft_snapshot or await cms.snapshot_entry(session, entry)
+        snapshot = cms.supported_snapshot(entry.draft_snapshot or await cms.snapshot_entry(session, entry))
         await _validate_publish(session, entry.content_type, snapshot, entry.id)
         if entry.draft_snapshot is not None:
             cms.apply_snapshot(entry, snapshot)
@@ -798,7 +794,7 @@ async def restore_revision(
     )
     if not revision or not revision.snapshot:
         raise HTTPException(status_code=404, detail="revision_not_found")
-    snap = revision.snapshot
+    snap = cms.supported_snapshot(revision.snapshot)
     _validate_content(entry.content_type, snap.get("slug", ""), snap.get("translations", {}),
                       snap.get("cta_url"), snap.get("secondary_cta_url"),
                       snap.get("media_id"), snap.get("payload", {}))
@@ -981,7 +977,7 @@ async def _media_payload(session: AsyncSession, asset: CmsMediaAsset,
         "usage_count": len(usage_items),
         "usage": usage_items,
         "translations": {
-            t.locale: {"alt_text": t.alt_text, "caption": t.caption} for t in translations
+            t.locale: {"alt_text": t.alt_text, "caption": t.caption} for t in translations if t.locale in cms.LOCALES
         },
     }
 

@@ -2,7 +2,7 @@
 the CMS (draft->published), so the storefront can switch to CMS authority
 without any visual change.
 
-Reads the 4-locale strings straight from the frontend translations file to
+Reads the supported translation strings straight from the frontend translations file to
 avoid duplicating content. Existing operator-managed entries are preserved;
 missing CMS homepage department visuals are added when their media is linked.
 """
@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from sqlalchemy import select
 
+from config import SUPPORTED_LOCALES as LOCALES
 from db.models import (
     Category,
     CategoryTranslation,
@@ -32,7 +33,6 @@ TRANSLATIONS_PATH = os.environ.get(
     "FRONTEND_TRANSLATIONS_PATH",
     str(Path(__file__).resolve().parent.parent / "frontend" / "src" / "i18n" / "translations.js"),
 )
-LOCALES = ("en", "id", "uz", "ru")
 
 EDITORIAL_SLUGS = (
     "modest-styling-guide",
@@ -42,28 +42,24 @@ EDITORIAL_SLUGS = (
 )
 
 EDITORIAL_LABELS = {
-    "modest-styling-guide": {"en": "Guide", "id": "Panduan", "uz": "Qo'llanma", "ru": "Гид"},
-    "hijab-styling-guide": {"en": "Guide", "id": "Panduan", "uz": "Qo'llanma", "ru": "Гид"},
-    "tropical-halal-skincare-routine": {"en": "Routine", "id": "Rutinitas", "uz": "Tartib", "ru": "Ритуал"},
-    "new-season-muslimah-edit": {"en": "Edit", "id": "Pilihan", "uz": "Tanlov", "ru": "Подборка"},
+    "modest-styling-guide": {"en": "Guide", "id": "Panduan"},
+    "hijab-styling-guide": {"en": "Guide", "id": "Panduan"},
+    "tropical-halal-skincare-routine": {"en": "Routine", "id": "Rutinitas"},
+    "new-season-muslimah-edit": {"en": "Edit", "id": "Pilihan"},
 }
 
 EDITORIAL_TITLES = {
     "modest-styling-guide": {
         "en": "Modest Styling Guide", "id": "Panduan Gaya Muslimah",
-        "uz": "Muslimona uslub qo'llanmasi", "ru": "Гид по скромному стилю",
     },
     "hijab-styling-guide": {
         "en": "Hijab Styling Guide", "id": "Panduan Gaya Hijab",
-        "uz": "Hijob qo'llanmasi", "ru": "Гид по стилю хиджаба",
     },
     "tropical-halal-skincare-routine": {
         "en": "Tropical Halal Skincare Routine", "id": "Rutinitas Skincare Halal Tropis",
-        "uz": "Tropik halol teri parvarishi tartibi", "ru": "Тропический халяль-уход: ритуал",
     },
     "new-season-muslimah-edit": {
         "en": "New Season Muslimah Edit", "id": "Pilihan Muslimah Musim Baru",
-        "uz": "Yangi mavsum muslima tanlovi", "ru": "Мусульманская подборка нового сезона",
     },
 }
 
@@ -71,37 +67,29 @@ EDITORIAL_DESCRIPTIONS = {
     "modest-styling-guide": {
         "en": "Simple ways to build an elegant modest wardrobe for every day.",
         "id": "Cara sederhana membangun lemari pakaian muslimah yang elegan untuk setiap hari.",
-        "uz": "Har kun uchun nafis muslimona garderob yaratishning oddiy usullari.",
-        "ru": "Простые способы собрать элегантный скромный гардероб на каждый день.",
     },
     "hijab-styling-guide": {
         "en": "From chiffon to jersey — find your perfect drape and color pairings.",
         "id": "Dari sifon hingga jersey — temukan jatuh kain dan padanan warna terbaikmu.",
-        "uz": "Shifondan jerseygacha — mukammal mato va rang uyg'unligini toping.",
-        "ru": "От шифона до джерси — подберите идеальную драпировку и сочетание цветов.",
     },
     "tropical-halal-skincare-routine": {
         "en": "A gentle halal routine made for warm, humid climates.",
         "id": "Rutinitas halal yang lembut untuk iklim hangat dan lembap.",
-        "uz": "Iliq va nam iqlim uchun mo'rt halol parvarish tartibi.",
-        "ru": "Мягкий халяль-ритуал для тёплого влажного климата.",
     },
     "new-season-muslimah-edit": {
         "en": "Flowing gamis, clean abayas, soft neutrals — this season's key silhouettes.",
         "id": "Gamis mengalir, abaya bersih, warna netral lembut — siluet utama musim ini.",
-        "uz": "Oqimli gamislar, toza abayalar, yumshoq neytral ranglar — shu mavsumning asosiy siluetlari.",
-        "ru": "Струящиеся гамисы, лаконичные абаи, мягкие нейтральные тона — ключевые силуэты сезона.",
     },
 }
 
 SECTION_KEYS = ["categories", "best_sellers", "new_arrivals", "skincare", "daily_style"]
 
 SECTION_TITLES = {
-    "categories": {"en": "Shop by Department", "id": "Belanja berdasarkan Department", "uz": "Bo'lim bo'yicha xarid qiling", "ru": "Покупайте по отделам"},
-    "best_sellers": {"en": "Best Sellers", "id": "Terlaris", "uz": "Eng ko‘p sotilganlar", "ru": "Бестселлеры"},
-    "new_arrivals": {"en": "New Arrivals", "id": "Koleksi Terbaru", "uz": "Yangi kelganlar", "ru": "Новинки"},
-    "skincare": {"en": "Skincare Essentials", "id": "Rawat Kulitmu", "uz": "Teri parvarishi", "ru": "Уход за кожей"},
-    "daily_style": {"en": "Everyday Style", "id": "Gaya Sehari-hari", "uz": "Kundalik uslub", "ru": "Повседневный стиль"},
+    "categories": {"en": "Shop by Department", "id": "Belanja berdasarkan Department"},
+    "best_sellers": {"en": "Best Sellers", "id": "Terlaris"},
+    "new_arrivals": {"en": "New Arrivals", "id": "Koleksi Terbaru"},
+    "skincare": {"en": "Skincare Essentials", "id": "Rawat Kulitmu"},
+    "daily_style": {"en": "Everyday Style", "id": "Gaya Sehari-hari"},
 }
 
 HOMEPAGE_PRODUCT_SLUGS = {
@@ -171,38 +159,26 @@ PAGES = {
     "about": {
         "en": ("About MUSLIMAH CANTIK", "MUSLIMAH CANTIK is a single-vendor boutique for modest fashion and tropical halal skincare, operated from Tashkent. We curate quality pieces and serve customers across Uzbekistan with UZS pricing."),
         "id": ("Tentang MUSLIMAH CANTIK", "MUSLIMAH CANTIK adalah butik vendor tunggal untuk busana muslimah dan skincare halal tropis, beroperasi dari Tashkent. Kami melayani pelanggan di seluruh Uzbekistan dengan harga UZS."),
-        "uz": ("MUSLIMAH CANTIK haqida", "MUSLIMAH CANTIK — muslimona moda va tropik halol teri parvarishiga ixtisoslashgan yagona vendor butik. Toshkentdan butun O'zbekiston bo'ylab UZS narxlari bilan xizmat ko'rsatamiz."),
-        "ru": ("О MUSLIMAH CANTIK", "MUSLIMAH CANTIK — монобрендовый бутик мусульманской моды и тропического халяль-ухода из Ташкента. Мы обслуживаем клиентов по всему Узбекистану с ценами в сумах."),
     },
     "contact": {
         "en": ("Contact Us", "Reach our team at contact@shanicantik.com. We reply within one business day."),
         "id": ("Hubungi Kami", "Hubungi tim kami di contact@shanicantik.com. Kami membalas dalam satu hari kerja."),
-        "uz": ("Biz bilan bog'laning", "Jamoamizga contact@shanicantik.com orqali murojaat qiling. Bir ish kuni ichida javob beramiz."),
-        "ru": ("Свяжитесь с нами", "Напишите нам: contact@shanicantik.com. Мы отвечаем в течение одного рабочего дня."),
     },
     "shipping": {
         "en": ("Shipping", "All products are pre-order. Estimated delivery is 2–3 weeks. Final shipping details are confirmed by our team."),
         "id": ("Pengiriman", "Semua produk adalah pre-order. Estimasi pengiriman 2–3 minggu. Detail pengiriman dikonfirmasi oleh tim kami."),
-        "uz": ("Yetkazib berish", "Barcha mahsulotlar pre-order asosida. Yetkazib berish muddati taxminan 2–3 hafta. Yakuniy yetkazish tafsilotlarini jamoamiz tasdiqlaydi."),
-        "ru": ("Доставка", "Все товары доступны по предзаказу. Ориентировочный срок доставки — 2–3 недели. Окончательные детали доставки подтверждает наша команда."),
     },
     "returns": {
         "en": ("Returns", "For return or exchange questions, contact our team after your pre-order is delivered. Eligibility is reviewed case by case."),
         "id": ("Pengembalian", "Untuk pertanyaan pengembalian atau penukaran, hubungi tim kami setelah pre-order diterima. Kelayakan ditinjau berdasarkan kasus."),
-        "uz": ("Qaytarish", "Qaytarish yoki almashtirish bo'yicha savollar uchun pre-order qabul qilingandan so'ng jamoamizga murojaat qiling. Har bir holat alohida ko'rib chiqiladi."),
-        "ru": ("Возврат", "По вопросам возврата или обмена свяжитесь с нашей командой после получения предзаказа. Каждый случай рассматривается отдельно."),
     },
     "privacy": {
         "en": ("Privacy Policy", "We store only the data required to process your orders, including contact and delivery details. Payment details are not collected while online checkout is unavailable."),
         "id": ("Kebijakan Privasi", "Kami hanya menyimpan data yang diperlukan untuk memproses pesanan, termasuk kontak dan alamat pengiriman. Data pembayaran tidak dikumpulkan selama checkout online belum tersedia."),
-        "uz": ("Maxfiylik siyosati", "Biz buyurtmalarni qayta ishlash uchun zarur bo'lgan ma'lumotlarni, jumladan aloqa va yetkazish ma'lumotlarini saqlaymiz. Onlayn checkout mavjud bo'lmaganda to'lov ma'lumotlari yig'ilmaydi."),
-        "ru": ("Политика конфиденциальности", "Мы храним только данные, необходимые для обработки заказов, включая контактные данные и адрес доставки. Пока онлайн-оформление недоступно, платёжные данные не собираются."),
     },
     "terms": {
         "en": ("Terms of Service", "By ordering from MUSLIMAH CANTIK you agree to our pricing in UZS and the shipping and returns terms published on this page. Online ordering is currently paused."),
         "id": ("Syarat Layanan", "Dengan memesan di MUSLIMAH CANTIK, Anda menyetujui harga dalam UZS serta ketentuan pengiriman dan pengembalian yang dipublikasikan di halaman ini. Pemesanan online sedang ditangguhkan."),
-        "uz": ("Foydalanish shartlari", "MUSLIMAH CANTIK dan buyurtma berish orqali siz UZS narxlariga hamda bu sahifada e'lon qilingan yetkazish va qaytarish shartlariga rozilik bildirasiz. Onlayn buyurtma hozircha to'xtatilgan."),
-        "ru": ("Условия использования", "Оформляя заказ в MUSLIMAH CANTIK, вы соглашаетесь с ценами в сумах и условиями доставки и возврата, опубликованными на этой странице. Онлайн-заказы временно приостановлены."),
     },
 }
 
@@ -212,14 +188,10 @@ FAQ_ITEMS = [
         "q": {
             "en": "Which payment methods do you accept?",
             "id": "Metode pembayaran apa saja yang diterima?",
-            "uz": "Qanday to'lov usullarini qabul qilasiz?",
-            "ru": "Какие способы оплаты вы принимаете?",
         },
         "a": {
             "en": "Online payment is not available yet. Please contact our team if you have a question about a product.",
             "id": "Pembayaran online belum tersedia. Silakan hubungi tim kami jika Anda memiliki pertanyaan tentang produk.",
-            "uz": "Onlayn to'lov hali mavjud emas. Mahsulot haqida savolingiz bo'lsa, jamoamizga murojaat qiling.",
-            "ru": "Онлайн-оплата пока недоступна. Если у вас есть вопрос о товаре, свяжитесь с нашей командой.",
         },
     },
     {
@@ -227,14 +199,10 @@ FAQ_ITEMS = [
         "q": {
             "en": "How long does delivery take?",
             "id": "Berapa lama pengiriman?",
-            "uz": "Yetkazib berish qancha vaqt oladi?",
-            "ru": "Сколько занимает доставка?",
         },
         "a": {
             "en": "All products are pre-order with an estimated delivery time of 2–3 weeks.",
             "id": "Semua produk adalah pre-order dengan estimasi pengiriman 2–3 minggu.",
-            "uz": "Barcha mahsulotlar pre-order asosida bo‘lib, yetkazib berish muddati taxminan 2–3 hafta.",
-            "ru": "Все товары доступны по предзаказу, ориентировочный срок доставки — 2–3 недели.",
         },
     },
 ]

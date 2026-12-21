@@ -40,7 +40,7 @@ class TelegramInboxTests(unittest.IsolatedAsyncioTestCase):
         )
         inquiry = SimpleNamespace(
             reference=reference,
-            locale="ru",
+            locale="en",
             status="pending",
             expires_at=utcnow() + timedelta(days=1),
             snapshot={"items": []},
@@ -68,7 +68,7 @@ class TelegramInboxTests(unittest.IsolatedAsyncioTestCase):
         ):
             await telegram_router._handle_business_message(session, message, 55)
 
-        self.assertEqual((conversation.locale, conversation.locale_source), ("ru", "web"))
+        self.assertEqual((conversation.locale, conversation.locale_source), ("en", "web"))
         self.assertEqual(inquiry.status, "sent")
         self.assertEqual(inquiry.telegram_chat_id, 123)
 
@@ -287,33 +287,39 @@ class TelegramInboxTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([message["message_id"] for message in recorded], [601, 602])
 
     async def test_language_and_candidate_keyboard_are_localized(self):
-        self.assertEqual(inbox.locale_from_language("uz-Latn"), "uz")
+        self.assertEqual(inbox.locale_from_language("uz-Latn"), "id")
         self.assertEqual(inbox.locale_from_language("fr"), "id")
         markup = inbox.candidate_keyboard("abcdefghijklmnop", "ru")
         buttons = markup["inline_keyboard"][0]
-        self.assertEqual(buttons[0]["text"], "Да, верно")
+        self.assertEqual(buttons[0]["text"], "Ya, benar")
         self.assertEqual(buttons[1]["callback_data"], "CAT:abcdefghijklmnop:no")
         self.assertLessEqual(len(buttons[1]["callback_data"].encode()), 64)
         self.assertEqual(
             inbox.candidate_callback_error("uz", "invalid"),
-            "Bu tanlov noto‘g‘ri yoki muddati tugagan.",
+            "Pilihan ini tidak valid atau sudah kedaluwarsa.",
         )
-        for locale in ("id", "en", "uz", "ru"):
+        for locale in ("id", "en"):
             with self.subTest(locale=locale):
                 self.assertTrue(inbox.candidate_callback_error(locale, "inactive"))
 
     async def test_locale_sources_follow_web_direct_and_admin_precedence(self):
-        conversation = SimpleNamespace(locale="ru", locale_source="web")
-        self.assertEqual(inbox.apply_direct_default_locale(conversation), "uz")
+        conversation = SimpleNamespace(locale="en", locale_source="web")
+        self.assertEqual(inbox.apply_direct_default_locale(conversation), "id")
         self.assertEqual(conversation.locale_source, "direct_default")
 
-        conversation.locale = "ru"
+        conversation.locale = "en"
         conversation.locale_source = "admin"
-        self.assertEqual(inbox.apply_direct_default_locale(conversation), "ru")
+        self.assertEqual(inbox.apply_direct_default_locale(conversation), "en")
         self.assertEqual(conversation.locale_source, "admin")
 
-        inbox.apply_web_locale(conversation, "en")
-        self.assertEqual((conversation.locale, conversation.locale_source), ("en", "web"))
+        inbox.apply_web_locale(conversation, "id")
+        self.assertEqual((conversation.locale, conversation.locale_source), ("id", "web"))
+
+    async def test_retired_locales_cannot_be_selected_or_used_as_fallbacks(self):
+        for code in ("ru", "uz"):
+            with self.assertRaises(ValueError):
+                telegram_inbox_router.ConversationUpdateIn(locale=code)
+            self.assertEqual(inbox.normalized_telegram_locale(code, default=code), "id")
 
     async def test_admin_locale_selector_marks_the_locale_as_an_override(self):
         conversation = SimpleNamespace(
@@ -334,12 +340,12 @@ class TelegramInboxTests(unittest.IsolatedAsyncioTestCase):
         ):
             await telegram_inbox_router.update_conversation(
                 "conversation-1",
-                telegram_inbox_router.ConversationUpdateIn(locale="ru"),
+                telegram_inbox_router.ConversationUpdateIn(locale="en"),
                 SimpleNamespace(id="admin-1"),
                 session,
                 None,
             )
-        self.assertEqual((conversation.locale, conversation.locale_source), ("ru", "admin"))
+        self.assertEqual((conversation.locale, conversation.locale_source), ("en", "admin"))
 
     async def test_business_message_edit_updates_existing_transcript_row(self):
         connection = SimpleNamespace(

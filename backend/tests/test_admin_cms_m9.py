@@ -99,7 +99,7 @@ def test_settings_single_vendor(admin):
     assert r.status_code == 200
     s = r.json()
     assert s["business_model"] == "single_vendor"
-    assert sorted(s["locales"]) == ["en", "id", "ru", "uz"]
+    assert sorted(s["locales"]) == ["en", "id"]
 
 
 # ------------------------------ products / categories -----------------------

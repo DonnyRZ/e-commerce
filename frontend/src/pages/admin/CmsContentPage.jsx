@@ -1,3 +1,4 @@
+import { SUPPORTED_LOCALES as LOCALES } from "@/i18n/locales";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -10,7 +11,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CMS_CONTENT_TYPES, CMS_PRODUCT_SECTION_KEYS, cmsStatusLabel, cmsTypeLabel } from "./cmsContentSchema";
 
 const PAGE_SIZE = 20;
-const LOCALES = ["id", "en", "uz", "ru"];
 
 const HUB_GROUPS = [
   { key: "homepage", title: "Homepage", description: "Atur tampilan halaman utama toko", icon: LayoutDashboard, tone: "bg-emerald-50 text-[#02422C]", hints: ["Hero utama", "Department", "Terlaris", "Koleksi Terbaru", "Koleksi Pilihan", "Rekomendasi"], action: "Kelola homepage" },

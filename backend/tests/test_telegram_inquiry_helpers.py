@@ -99,7 +99,7 @@ def test_rich_message_has_a_slide_for_each_item_and_escapes_content(monkeypatch)
     assert "bukan pesanan final" in rich_html.lower()
 
 
-@pytest.mark.parametrize("locale", ["id", "en", "uz", "ru"])
+@pytest.mark.parametrize("locale", ["id", "en"])
 def test_deep_link_prompt_has_a_localized_reference(locale):
     message = prefilled_message(locale, "SC-" + "F" * 32)
     assert "SC-" + "F" * 32 in message

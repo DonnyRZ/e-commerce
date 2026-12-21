@@ -21,8 +21,6 @@ const assets = [
     alt: {
       id: "Gamis batik wanita Muslimah warna emerald dengan motif botani emas",
       en: "Emerald women's batik gamis with a warm-gold botanical motif",
-      uz: "Zumrad rangli oltin botanika naqshli ayollar batikli gamisi",
-      ru: "Женский изумрудный батиковый гамис с золотым растительным узором",
     },
   },
   {
@@ -34,8 +32,6 @@ const assets = [
     alt: {
       id: "Tunik batik wanita Muslimah warna emerald dengan motif botani emas",
       en: "Emerald women's batik tunic with a warm-gold botanical motif",
-      uz: "Zumrad rangli oltin botanika naqshli ayollar batikli tunikasi",
-      ru: "Женская изумрудная батиковая туника с золотым растительным узором",
     },
   },
   {
@@ -47,8 +43,6 @@ const assets = [
     alt: {
       id: "Outer batik wanita Muslimah warna emerald dengan lapisan dalam ivory",
       en: "Emerald women's batik outer with an ivory inner layer",
-      uz: "Ivory ichki qatlamli zumrad rangli ayollar batikli outeri",
-      ru: "Женский изумрудный батиковый кардиган со светлым внутренним слоем",
     },
   },
   {
@@ -60,8 +54,6 @@ const assets = [
     alt: {
       id: "Setelan batik wanita Muslimah warna emerald dengan atasan tunik dan celana lebar",
       en: "Emerald women's batik set with a tunic top and wide-leg trousers",
-      uz: "Tunika va keng shimli zumrad rangli ayollar batikli komplekti",
-      ru: "Женский изумрудный батиковый комплект с туникой и широкими брюками",
     },
   },
   {
@@ -73,8 +65,6 @@ const assets = [
     alt: {
       id: "Rok batik panjang wanita Muslimah warna emerald dengan motif botani emas",
       en: "Emerald women's long batik skirt with a warm-gold botanical motif",
-      uz: "Zumrad rangli oltin botanika naqshli ayollar uzun batik yubkasi",
-      ru: "Женская длинная изумрудная батиковая юбка с золотым растительным узором",
     },
   },
   {
@@ -86,8 +76,6 @@ const assets = [
     alt: {
       id: "Hijab pashmina batik warna emerald dengan motif botani emas",
       en: "Emerald batik pashmina hijab with a warm-gold botanical motif",
-      uz: "Oltin botanika naqshli zumrad rangli batik pashmina hijob",
-      ru: "Изумрудная батиковая пашмина с золотым растительным узором",
     },
   },
   {
@@ -99,8 +87,6 @@ const assets = [
     alt: {
       id: "Botol parfum musk thaharah tanpa label di atas plinth emas",
       en: "Unbranded musk thaharah perfume bottle on a warm-gold plinth",
-      uz: "Oltin plintusdagi yorliqsiz musk thaharah atir shishasi",
-      ru: "Нелабелированный флакон мускусного парфюма Тахара на золотом постаменте",
     },
   },
   {
@@ -112,8 +98,6 @@ const assets = [
     alt: {
       id: "Botol parfum soft floral powdery tanpa label dengan bunga mawar",
       en: "Unbranded soft floral powdery perfume bottle with blush roses",
-      uz: "Pushti atirgullar yonidagi yorliqsiz yumshoq floral pudrali atir",
-      ru: "Нелабелированный мягкий цветочный пудровый парфюм с розами",
     },
   },
   {
@@ -125,8 +109,6 @@ const assets = [
     alt: {
       id: "Botol parfum gourmand oriental tanpa label dengan vanila dan cokelat",
       en: "Unbranded rich oriental gourmand perfume bottle with vanilla and chocolate",
-      uz: "Vanil va shokoladli yorliqsiz boy sharqona gourmand atir",
-      ru: "Нелабелированный насыщенный восточный гурманский парфюм с ванилью и шоколадом",
     },
   },
   {
@@ -138,8 +120,6 @@ const assets = [
     alt: {
       id: "Botol parfum semprot bebas alkohol tanpa label dengan bunga putih",
       en: "Unbranded alcohol-free spray perfume bottle with white blossoms",
-      uz: "Oq gullar yonidagi yorliqsiz spirtsiz purkaladigan atir",
-      ru: "Нелабелированный спрей-парфюм без спирта с белыми цветами",
     },
   },
 ];

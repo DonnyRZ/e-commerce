@@ -38,12 +38,19 @@ class EmptyStoreTest(unittest.TestCase):
 
     def test_first_publication(self):
         self.assert_empty()
-        self.assertEqual(self.request("GET", "/admin/settings")["store"], "AKSIKU")
+        settings = self.request("GET", "/admin/settings")
+        self.assertEqual(settings["store"], "AKSIKU")
+        self.assertEqual(settings["locales"], ["id", "en"])
         image = io.BytesIO()
         Image.new("RGB", (160, 100), "green").save(image, format="PNG")
         media = self.request("POST", "/admin/cms/media", files={
             "file": ("first.png", image.getvalue(), "image/png"),
         })
+
+        for code in ("uz", "ru"):
+            self.request("PATCH", "/admin/cms/media/" + media["id"],
+                         json={"translations": {code: {"caption": "Retired"}}},
+                         expected_error=(400, "invalid_locale"))
 
         def create_category(slug, kind, parent_id=None):
             return self.request("POST", "/admin/categories", json={

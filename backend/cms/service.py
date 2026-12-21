@@ -11,6 +11,7 @@ from typing import Optional
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from config import SUPPORTED_LOCALES as LOCALES
 from db.models import (
     CmsAuditLog,
     CmsContentEntry,
@@ -19,8 +20,6 @@ from db.models import (
     CmsRevision,
 )
 from storage import get_media_storage
-
-LOCALES = ("id", "en", "uz", "ru")
 
 CONTENT_TYPES = (
     "hero", "announcement", "banner", "story", "page", "faq_item",
@@ -156,10 +155,25 @@ async def audit(session: AsyncSession, actor_id: Optional[str], action: str,
     )
 
 
+def supported_snapshot(snapshot: dict) -> dict:
+    """Read old drafts and revisions without changing their stored translations."""
+    return {
+        **snapshot,
+        "translations": {
+            code: dict(fields)
+            for code, fields in (snapshot.get("translations") or {}).items()
+            if code in LOCALES
+        },
+    }
+
+
 async def snapshot_entry(session: AsyncSession, entry: CmsContentEntry) -> dict:
     translations = (
         await session.execute(
-            select(CmsContentTranslation).where(CmsContentTranslation.entry_id == entry.id)
+            select(CmsContentTranslation).where(
+                CmsContentTranslation.entry_id == entry.id,
+                CmsContentTranslation.locale.in_(LOCALES),
+            )
         )
     ).scalars().all()
     return {
@@ -278,7 +292,10 @@ async def media_url(session: AsyncSession, asset: CmsMediaAsset) -> str:
 async def entry_detail(session: AsyncSession, entry: CmsContentEntry) -> dict:
     translations = (
         await session.execute(
-            select(CmsContentTranslation).where(CmsContentTranslation.entry_id == entry.id)
+            select(CmsContentTranslation).where(
+                CmsContentTranslation.entry_id == entry.id,
+                CmsContentTranslation.locale.in_(LOCALES),
+            )
         )
     ).scalars().all()
     payload = clean_payload(entry.payload)
@@ -327,7 +344,7 @@ async def entry_detail(session: AsyncSession, entry: CmsContentEntry) -> dict:
         "has_unpublished_changes": entry.draft_snapshot is not None,
     }
     if entry.draft_snapshot is not None:
-        working = dict(entry.draft_snapshot)
+        working = supported_snapshot(entry.draft_snapshot)
         working_payload = clean_payload(working.get("payload"))
         working["payload"] = working_payload
         working["image_url"] = (
@@ -354,7 +371,7 @@ async def entry_summary(session: AsyncSession, entry: CmsContentEntry) -> dict:
                 CmsContentTranslation.secondary_cta_label,
                 CmsContentTranslation.alt_text,
             )
-            .where(CmsContentTranslation.entry_id == entry.id)
+            .where(CmsContentTranslation.entry_id == entry.id, CmsContentTranslation.locale.in_(LOCALES))
         )
     ).all()
     completeness = sorted(
@@ -375,7 +392,7 @@ async def entry_summary(session: AsyncSession, entry: CmsContentEntry) -> dict:
     )
     if entry.draft_snapshot is not None:
         completeness = sorted(
-            locale for locale, tr in (entry.draft_snapshot.get("translations") or {}).items()
+            locale for locale, tr in supported_snapshot(entry.draft_snapshot)["translations"].items()
             if any(
                 tr.get(field)
                 for field in (

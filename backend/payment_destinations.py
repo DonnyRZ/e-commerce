@@ -5,9 +5,10 @@ from __future__ import annotations
 import re
 from typing import Iterable
 
+from config import SUPPORTED_LOCALES
+
 
 MAX_PAYMENT_DESTINATIONS = 4
-DESTINATION_LOCALES = {"id", "en", "uz", "ru"}
 
 PAYMENT_COPY = {
     "id": {
@@ -58,60 +59,12 @@ PAYMENT_COPY = {
         "locked": "Payment for this order is already being processed and cannot be changed.",
         "no_destinations": "Transfer options are temporarily unavailable. Please contact the store.",
     },
-    "uz": {
-        "prompt_title": "{order_number} buyurtmangiz tasdiqlandi.",
-        "items": "Mahsulotlar soni",
-        "total": "To‘lov summasi",
-        "choose": "Pul o‘tkazish uchun bankni tanlang:",
-        "details_title": "To‘lov ma’lumotlari · {order_number}",
-        "bank": "Bank",
-        "type": "Hisob turi",
-        "account": "Bank hisob raqami",
-        "card": "Karta",
-        "number": "Hisob raqami",
-        "holder": "Hisob egasi",
-        "transfer": "Aynan shu summani o‘tkazing",
-        "after_transfer": "O‘tkazmadan so‘ng to‘lov chekini shu chatga yuboring.",
-        "copy": "Raqamni nusxalash",
-        "change": "Bankni almashtirish",
-        "tracking": "Buyurtmani kuzatish",
-        "selected": "Bank tanlandi.",
-        "choose_again": "Pul o‘tkazish uchun bankni tanlang:",
-        "invalid": "Bank tanlovi yaroqsiz. To‘lov ma’lumotlarini qayta yuborishni do‘kondan so‘rang.",
-        "unavailable": "Bu variant mavjud emas. Boshqa bankni tanlang.",
-        "locked": "Buyurtma to‘lovi qayta ishlanmoqda va uni o‘zgartirib bo‘lmaydi.",
-        "no_destinations": "Pul o‘tkazish variantlari vaqtincha mavjud emas. Do‘kon bilan bog‘laning.",
-    },
-    "ru": {
-        "prompt_title": "Заказ {order_number} оформлен.",
-        "items": "Количество товаров",
-        "total": "Итого к оплате",
-        "choose": "Выберите банк для перевода:",
-        "details_title": "Данные для оплаты · заказ {order_number}",
-        "bank": "Банк",
-        "type": "Тип реквизита",
-        "account": "Банковский счёт",
-        "card": "Карта",
-        "number": "Номер реквизита",
-        "holder": "Владелец счёта",
-        "transfer": "Переведите точную сумму",
-        "after_transfer": "После перевода отправьте подтверждение оплаты в этот чат.",
-        "copy": "Скопировать номер",
-        "change": "Сменить банк",
-        "tracking": "Статус заказа",
-        "selected": "Банк выбран.",
-        "choose_again": "Выберите банк для перевода:",
-        "invalid": "Выбор банка больше недействителен. Попросите магазин повторно отправить данные для оплаты.",
-        "unavailable": "Этот вариант больше недоступен. Выберите другой банк.",
-        "locked": "Оплата заказа уже обрабатывается и не может быть изменена.",
-        "no_destinations": "Варианты перевода временно недоступны. Свяжитесь с магазином.",
-    },
 }
 
 
 def payment_locale(value: str | None) -> str:
     locale = (value or "id").lower().split("-")[0]
-    return locale if locale in DESTINATION_LOCALES else "id"
+    return locale if locale in SUPPORTED_LOCALES else "id"
 
 
 def payment_text(locale: str | None, key: str) -> str:

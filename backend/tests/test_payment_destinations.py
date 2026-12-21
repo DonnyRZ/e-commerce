@@ -97,6 +97,7 @@ def test_payment_callback_selection_is_bound_to_original_business_chat(monkeypat
         grand_total=125000,
         currency="UZS",
         status="pending_payment",
+        telegram_conversation_id=None,
     )
     inquiry = SimpleNamespace(
         order_id="order-id",
@@ -108,7 +109,7 @@ def test_payment_callback_selection_is_bound_to_original_business_chat(monkeypat
     calls = []
 
     class Session:
-        values = [payment, order, inquiry, destination]
+        values = [payment, order, inquiry, SimpleNamespace(locale="uz"), destination]
 
         async def scalar(self, _query):
             return self.values.pop(0)
@@ -135,6 +136,7 @@ def test_payment_callback_selection_is_bound_to_original_business_chat(monkeypat
 
     asyncio.run(telegram_router._handle_payment_callback(Session(), callback))
 
+    assert calls[0][1]["text"] == "Bank dipilih."
     assert payment.destination_id == destination.id
     assert payment.destination_snapshot["account_number"] == destination.account_number
     assert [method for method, _ in calls] == ["answerCallbackQuery", "editMessageText"]
@@ -143,7 +145,7 @@ def test_payment_callback_selection_is_bound_to_original_business_chat(monkeypat
     assert calls[1][1]["reply_markup"]["inline_keyboard"][0][0]["copy_text"]["text"] == destination.account_number
 
 
-def test_expired_callback_uses_locale_encoded_in_the_old_button(monkeypatch):
+def test_expired_legacy_button_falls_back_to_indonesian(monkeypatch):
     calls = []
 
     class Session:
@@ -173,7 +175,7 @@ def test_expired_callback_uses_locale_encoded_in_the_old_button(monkeypatch):
     )
 
     assert calls[0][0] == "answerCallbackQuery"
-    assert "Bank tanlovi yaroqsiz" in calls[0][1]["text"]
+    assert "Pilihan bank tidak berlaku" in calls[0][1]["text"]
 
 
 def test_callback_from_another_chat_is_rejected_without_selecting_bank(monkeypatch):
@@ -218,7 +220,7 @@ def test_paid_order_rejects_callback_and_removes_buttons(monkeypatch):
         status="paid",
         destination_snapshot=None,
     )
-    order = SimpleNamespace(id="order-id", status="paid")
+    order = SimpleNamespace(id="order-id", status="paid", telegram_conversation_id=None)
     inquiry = SimpleNamespace(
         order_id="order-id",
         telegram_connection_id="business-connection",
@@ -228,7 +230,7 @@ def test_paid_order_rejects_callback_and_removes_buttons(monkeypatch):
     calls = []
 
     class Session:
-        values = [payment, order, inquiry]
+        values = [payment, order, inquiry, None]
 
         async def scalar(self, _query):
             return self.values.pop(0)

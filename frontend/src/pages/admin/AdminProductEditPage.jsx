@@ -1,3 +1,4 @@
+import { EDITOR_LOCALES as LOCALES } from "@/i18n/locales";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,7 +19,6 @@ import ImageWithFallback from "@/components/common/ImageWithFallback";
 import { Skeleton } from "@/components/ui/skeleton";
 import { adminDeleteError, inputClass } from "./adminUtils";
 
-const LOCALES = ["en", "id", "uz", "ru"];
 const EMPTY_VARIANT = { sku: "", size: "", preservedOptions: {}, stock: 0, price_override: "", sale_price_override: "", media_id: null, image_url: "", is_active: true };
 
 const sizeFromOptions = (obj) =>
@@ -114,7 +114,7 @@ const productConflictDiffs = (draft, latest) => {
 
   const draftTranslations = draft.translations || {};
   const latestTranslations = latest.translations || {};
-  [...new Set([...Object.keys(draftTranslations), ...Object.keys(latestTranslations)])].forEach((locale) => {
+  LOCALES.forEach((locale) => {
     ["name", "short_description", "description"].forEach((field) => {
       add(`${locale.toUpperCase()} ${field.replaceAll("_", " ")}`, draftTranslations[locale]?.[field], latestTranslations[locale]?.[field]);
     });
@@ -548,7 +548,7 @@ export default function AdminProductEditPage() {
     try {
       const translations = Object.fromEntries(
         Object.entries(tr)
-          .filter(([, v]) => v && v.name && v.name.trim())
+          .filter(([code, v]) => LOCALES.includes(code) && v && v.name && v.name.trim())
           .map(([locale, value]) => [locale, {
             ...value,
             name: value.name.trim(),

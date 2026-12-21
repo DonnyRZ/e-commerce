@@ -18,7 +18,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from auth import COOKIE_SAMESITE, COOKIE_SECURE, csrf_protect, decode_token, require_roles
-from config import PREORDER_ESTIMATE_DAYS
+from config import PREORDER_ESTIMATE_DAYS, SUPPORTED_LOCALES
 from db.models import (
     Cart,
     CartItem,
@@ -160,7 +160,7 @@ async def _cart_payload(session: AsyncSession, cart: Optional[Cart]) -> dict:
                     )
                 )
             ).scalars().all()
-            translations = {t.locale: {"title": t.name} for t in trs}
+            translations = {t.locale: {"title": t.name} for t in trs if t.locale in SUPPORTED_LOCALES}
         category = (
             await session.scalar(
                 select(Category).where(
@@ -676,7 +676,7 @@ async def _wishlist_payload(session: AsyncSession, user: User) -> dict:
             {
                 "product_id": product.id,
                 "slug": product.slug,
-                "translations": {t.locale: {"title": t.name} for t in trs},
+                "translations": {t.locale: {"title": t.name} for t in trs if t.locale in SUPPORTED_LOCALES},
                 "brand": product.brand,
                 "base_price": product.base_price,
                 "compare_at_price": product.compare_at_price,

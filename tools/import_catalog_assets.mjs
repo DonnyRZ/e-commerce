@@ -112,7 +112,9 @@ async function main() {
     }
 
     const translations = Object.fromEntries(
-      Object.entries(entry.alt || {}).map(([locale, altText]) => [locale, { alt_text: altText, caption: "" }])
+      Object.entries(entry.alt || {})
+        .filter(([locale]) => ["id", "en"].includes(locale))
+        .map(([locale, altText]) => [locale, { alt_text: altText, caption: "" }])
     );
     await patch(`/admin/cms/media/${record.media_id}`, { translations });
 

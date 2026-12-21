@@ -1,3 +1,4 @@
+import { EDITOR_LOCALES as LOCALES } from "@/i18n/locales";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Folder, ImagePlus, Info, MoreHorizontal, Pencil, Plus, Power, Trash2 } from "lucide-react";
@@ -31,7 +32,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { StatusPill, inputClass } from "./adminUtils";
 
-const LOCALES = ["en", "id", "uz", "ru"];
 
 const makeEmptyForm = () => ({
   slug: "",
@@ -44,7 +44,7 @@ const makeEmptyForm = () => ({
   // A category created from the CMS should be immediately usable when its
   // parent is already active. The backend still validates the parent chain.
   is_active: true,
-  names: { en: "", id: "", uz: "", ru: "" },
+  names: Object.fromEntries(LOCALES.map((code) => [code, ""])),
 });
 
 const kindLabel = (kind) => ({ department: "Department", category: "Category" }[kind] || kind);

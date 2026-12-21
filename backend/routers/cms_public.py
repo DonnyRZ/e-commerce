@@ -110,7 +110,7 @@ async def public_footer(session: AsyncSession = Depends(get_session)):
             "payload": {"group": "shop", "source": "catalog"},
             "translations": {
                 translation.locale: {"title": translation.name}
-                for translation in department.translations
+                for translation in department.translations if translation.locale in cms.LOCALES
             },
         }
         for index, department in enumerate(departments)
